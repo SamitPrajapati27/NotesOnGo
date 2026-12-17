@@ -1,3 +1,4 @@
+import { dump } from "js-yaml";
 import type { Descendant } from "slate";
 import type { NoteData, fileData } from "../types/BasicTypes";
 
@@ -6,10 +7,12 @@ type FileType = fileData["fileType"];
 /**
  * Flatten a Slate node to plain text, separating nested blocks with newlines.
  */
-function plainText(node: Descendant): string {
+export function plainText(node: Descendant, iconText?: string): string {
   if ("text" in node) return node.text;
-  const separator = node.children.some((child) => "children" in child) ? "\n" : "";
-  return node.children.map(plainText).join(separator);
+  if (node.type === "icon") return iconText ?? "[" + node.icon + "]";
+  const separator = node.type === "table-row" ? "\t"
+    : node.children.some(child => "children" in child && child.type !== "link" && child.type !== "icon") ? "\n" : "";
+  return node.children.map(child => plainText(child, iconText)).join(separator);
 }
 
 /**
@@ -17,6 +20,7 @@ function plainText(node: Descendant): string {
  */
 function inlineMarkdown(node: Descendant): string {
   if (!("text" in node)) {
+    if (node.type === "icon") return "\\[" + node.icon + "\\]";
     const content = node.children.map(inlineMarkdown).join("");
     if (node.type === "link" && node.url) return `[${content}](<${node.url.replace(/>/g, "%3E")}>)`;
     return content;
@@ -38,6 +42,12 @@ function inlineMarkdown(node: Descendant): string {
  */
 function markdown(node: Descendant, depth = 0): string {
   if ("text" in node) return inlineMarkdown(node);
+  if (node.type === "summary") return "## Summary\n\n" + inlineMarkdown(node);
+  if (node.type === "table") {
+    const rows = node.children.map(row => "children" in row ? row.children.map(inlineMarkdown) : []);
+    rows.splice(1, 0, rows[0].map(() => "---"));
+    return rows.map(cells => "| " + cells.join(" | ") + " |").join("\n");
+  }
   if (["bulleted-list", "numbered-list", "letter-list", "task-list"].includes(node.type)) {
     return node.children.map((child, index) => {
       const task = !("text" in child) && child.type === "task-item";
@@ -62,7 +72,21 @@ function markdown(node: Descendant, depth = 0): string {
  */
 export function serializeNote(note: NoteData, type: FileType): string {
   if (type === "json") return JSON.stringify(note, null, 2);
-  if (type === "txt") return note.data.map(plainText).join("\n");
+  if (type === "txt") return note.data.map(node => ("type" in node && node.type === "summary" ? "Summary\n" : "") + plainText(node)).join("\n");
+  const [first,...body]=note.data;
+  if(first && "type" in first && first.type==="table" && first.frontMatter){
+    const attributes:Record<string,string>=Object.create(null);
+    for(const row of first.children){
+      if(!("children" in row))continue;
+      const [name,value]=row.children.map(cell=>plainText(cell));
+      if(!name.trim() && !value)continue;
+      const base=name.trim() || "attribute";
+      let key=base;
+      for(let i=2;Object.hasOwn(attributes,key);i++)key=base+"_"+i;
+      attributes[key]=value;
+    }
+    return "---\n"+dump(attributes,{lineWidth:-1})+"---\n\n"+body.map(node=>markdown(node)).join("\n\n")+"\n";
+  }
   return note.data.map((node) => markdown(node)).join("\n\n") + "\n";
 }
 

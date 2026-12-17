@@ -20,6 +20,25 @@ export function withMarkdownShortcuts<T extends Editor>(editor: T, enabled: () =
       if (HistoryEditor.isHistoryEditor(editor)) HistoryEditor.withNewBatch(editor, apply);
       else apply();
     };
+    // Only consume a standalone marker at the very start of the document.
+    if (text === "-" && point.path[0] === 0 && point.path.length === 2 &&
+        Element.isElement(editor.children[0]) && editor.children[0].type === "paragraph" &&
+        Editor.string(editor,[0]) === "---" && Editor.isEnd(editor,point,[0]) &&
+        !editor.children.some(node=>Element.isElement(node) && node.frontMatter)) {
+      run(()=>{
+        Transforms.removeNodes(editor,{at:[0]});
+        Transforms.insertNodes(editor,{type:"table",frontMatter:true,children:[
+          {type:"table-row",children:[
+            {type:"table-cell",children:[{text:""}]},
+            {type:"table-cell",children:[{text:""}]},
+          ]}
+        ]},{at:[0]});
+        if(editor.children.length===1)
+          Transforms.insertNodes(editor,{type:"paragraph",children:[{text:""}]},{at:[1]});
+        Transforms.select(editor,Editor.start(editor,[0,0,0]));
+      });
+      return;
+    }
     // A space commits block markers at the beginning of an ordinary paragraph.
     if (text === " " && block && Element.isElement(block[0]) && block[0].type === "paragraph") {
       const range = { anchor: Editor.start(editor, block[1]), focus: point };

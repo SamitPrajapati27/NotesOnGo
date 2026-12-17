@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { NoteData } from "../types/BasicTypes";
 import type { Descendant } from "slate";
-import { createCollection, createNote, NOTES_STORAGE_KEY, NoteConflictError, parseCollection, persistCollection, removeNote } from "./dataBase";
+import { createCollection, createNote, NoteConflictError, parseCollection, persistCollection, removeNote } from "./dataBase";
 import type { NoteCollection } from "./dataBase";
+import { noteStorage, noteStore } from "./siteStorage";
 import { reportError } from "./errors";
 import { noteIdFromPath, notePath } from "./noteRoutes";
 
@@ -35,14 +36,21 @@ export function useNotes() {
     let initial: NoteCollection;
     readable.current = false;
     try {
-      stored.current = window.localStorage.getItem(NOTES_STORAGE_KEY);
+      stored.current = noteStorage.getItem();
       initial = stored.current === null ? createCollection() : parseCollection(stored.current);
       readable.current = true;
+      if (stored.current && localStorage.getItem(noteStore.key) === null) {
+        if (!noteStore.save("collection", initial)) throw new Error("Migration failed");
+        stored.current = JSON.stringify(initial);
+      }
     } catch {
-      initial = createCollection();
-      // Preserve the original storage if it cannot be read or validated.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      storageError("Stored notes could not be loaded. Existing storage is untouched; new edits are only in memory.");
+      if (readable.current && stored.current) {
+        initial = parseCollection(stored.current);
+        storageError("Your previous library is still available. Free browser space and save again to finish upgrading.");
+      } else {
+        initial = createCollection();
+        storageError("Stored notes could not be loaded. Existing storage is untouched; new edits are only in memory.");
+      }
     }
     const requested = noteIdFromPath(window.location.pathname);
     if (requested && initial.notes.some((note) => note.id === requested)) initial = { ...initial, activeNoteId: requested };
@@ -67,7 +75,16 @@ export function useNotes() {
       setCollection(current.current);
     };
     window.addEventListener("popstate", onHistory);
-    return () => window.removeEventListener("popstate", onHistory);
+    const unsubscribe = noteStore.subscribe(() => {
+      try {
+        if (noteStorage.getItem() !== stored.current)
+          setError("Notes changed in another tab. Export any local edits before reloading.");
+      } catch { setError("Could not read changes from another tab."); }
+    });
+    return () => {
+      unsubscribe();
+      window.removeEventListener("popstate", onHistory);
+    };
   }, []);
 
   useEffect(() => {
@@ -90,7 +107,7 @@ export function useNotes() {
   function persist(next: NoteCollection) {
     if (!readable.current) return false;
     try {
-      stored.current = persistCollection(window.localStorage, stored.current, next);
+      stored.current = persistCollection(noteStorage, stored.current, next);
       setError(null);
       reportedStorageError.current = null;
       setDirty(false);

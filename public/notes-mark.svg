@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <title>Notes on Go</title>
+  <style>svg{fill:#18181b}@media(prefers-color-scheme:dark){svg{fill:#fafafa}}</style>
+  <path d="M3 36V19C3 9 10 3 20 3s17 6 17 16v4H26v-4a6 6 0 0 0-12 0v7c0 6-4 10-11 10Z"/>
+  <path d="M18 37c0-6 4-10 10-10h9c0 6-4 10-10 10Z"/>
+</svg>

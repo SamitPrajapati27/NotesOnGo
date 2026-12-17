@@ -31,7 +31,7 @@ export function handleKeyDown(event: KeyEvent, editor: Editor) {
     toggleBlock(editor, "paragraph");
     return;
   }
-  if (event.key === "Enter" && (["heading-one", "heading-two", "heading-three"].includes(node.type) || node.type === "task-item")) {
+  if (event.key === "Enter" && (["summary", "heading-one", "heading-two", "heading-three"].includes(node.type) || node.type === "task-item")) {
     event.preventDefault();
     /** Split at the cursor so text after it moves into the new paragraph or unchecked task. */
     const split = () => Editor.withoutNormalizing(editor, () => {

@@ -5,8 +5,9 @@ import { normalizeLinkUrl } from "./urls.ts";
  * Extend Slate’s inline-element check so link elements can live inside text blocks.
  */
 export function withLinks<T extends Editor>(editor: T): T {
-  const { isInline } = editor;
-  editor.isInline = (element) => element.type === "link" || isInline(element);
+  const { isInline, isVoid } = editor;
+  editor.isVoid = element => element.type === "icon" || isVoid(element);
+  editor.isInline = (element) => element.type === "link" || element.type === "icon" || isInline(element);
   return editor;
 }
 

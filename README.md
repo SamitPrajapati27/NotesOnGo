@@ -19,36 +19,34 @@ For a production server, run `npm run build` followed by `npm start`. The build 
 
 ## What the website does
 
-Notes on Go is a personal writing workspace for creating and organizing notes directly in a browser. Write rich text with bold, italic, underline, three heading levels, bullet and numbered lists, task checkboxes, and links. The editor also shows a live word count and provides undo/redo through Slate History. Use the sidebar to manage notes, switch between light and dark themes, and open accent settings.
+Notes on Go is a personal workspace for rich text, tables, checklists, links and 36 inline icons. The footer shows word and character counts alongside the creation or last edit time. Open Settings from the three-dot menu to choose the design, fonts, accent and motion preferences.
 
-Notes stay in browser storage rather than a remote database. Export files to keep a portable copy or move notes to another browser.
+## Gemini Nano
 
+Open **Gemini Nano** next to the sidebar button. Select a passage first to limit the input, or leave the selection empty to use the whole note. Summarize, clean up writing, extract action items as a checklist, or ask a question. Responses are in English. Review the suggestion before appending it. Choose **Insert summary** to append an editable Summary section. Press Enter to continue in a paragraph. Clean up can also replace selected text within one paragraph, summary or heading. Use Undo to revert an applied suggestion.
+
+This feature uses the [Chrome Prompt API](https://developer.chrome.com/docs/ai/prompt-api) with Gemini Nano on supported desktops. Chrome may need to download the model on first use. There is no cloud fallback or API key. Notes and generated suggestions stay on device. To move a note between browsers, export it as JSON and import it in the other browser.
 
 ## Multiple notes
 
 Open the sidebar to create, switch, search, rename, or delete notes. Each note
-keeps its own title and formatted document. Autosave starts enabled and can be
-toggled beside Save and Export. With autosave off, edits stay in memory until
-you press Save or re-enable autosave. Unsaved edits trigger a warning before
-leaving the page. Reopening the app restores the last saved selected note.
-The Save button can also retry a failed write. Successful manual saves briefly show
-a checkmark on the Save button. A small dot indicates unsaved changes; save errors
-remain visible above the editor. Deleting the last note creates a fresh blank document.
+keeps its own title, font and formatted document. Auto Save starts enabled.
+With it off, changes stay in memory until you choose Save in the three-dot menu or turn Auto Save back on.
+A dot indicates unsaved changes. Deleting the last note creates a blank document.
 
-The editor font menu applies Default, Elegant (IBM Plex Serif), or Fun (Gamja
-Flower) to the current note. Font choices are stored with each note.
+The editor offers the default body font, six Forma fonts, IBM Plex Serif and Gamja Flower.
+Older notes saved with Elegant or Fun keep their original typeface.
 
-Notes are stored in this browser's localStorage, under `notes-on-go:notes:v1`.
-They are specific to the site's origin and browser profile; clearing browser
-site data removes them. There is no account or cross-device sync. Storage
-errors are shown above the editor. If another tab changes stored notes, a stale
-tab refuses to overwrite them; copy its unsaved text before reloading.
+Forma stores notes and settings in separate localStorage records under `forma:notes-on-go:v1:notes`
+and `forma:notes-on-go:v1:preferences`. Existing records are migrated on load.
+Storage is specific to the browser profile and site origin. Clearing site data removes notes.
+If another tab changes the library, export local edits before reloading.
 
 Use Export to download the active note as Markdown (`.md`), plain text (`.txt`),
 or JSON (`.json`). Markdown preserves headings, emphasis, lists, and checkboxes;
 JSON includes the title, metadata, and full Slate document.
 
-The same Import & Export popup includes an Import view. Select one or more
+Open Import from the same three-dot menu. Select one or more
 `.md`, `.txt`, or Notes on Go `.json` files, review the titles, and import them
 as new notes. JSON exports preserve the full document; Markdown supports
 headings, lists, tasks, emphasis, and links. Unsupported Markdown features
@@ -69,10 +67,13 @@ show a recovery screen rather than silently opening a different note.
 See [the implementation plan](docs/multiple-notes.md) for the storage model,
 validation, and follow-up work.
 
+## Editing tables
+
+Right-click in a note to insert a table, icon, link or checklist. Shift-right-click keeps the browser menu. Select a cell and use the three dots beside the table or right-click the cell for row, column and merge actions. Drag across whole cells to merge a rectangle. Splitting keeps the combined text in the top-left cell. Undo restores the original contents immediately after a merge. JSON preserves merged cells. Markdown and text use blank slots for covered cells.
+
 ## Hotkeys and Markdown Format
 
-The scrollable **Info** popup contains Hotkeys and Markdown Format reference tables.
-Its heading and close button stay visible while the content scrolls.
+The **Info** popup groups keyboard shortcuts, Markdown, tables, Gemini Nano and backups into expandable sections.
 
 | Action | Hotkey |
 | --- | --- |
@@ -102,8 +103,7 @@ use file import to parse a Markdown document. Escaped markers remain literal,
 and unsafe link addresses are not converted into links.
 
 Toggle **Markdown shortcuts** or **Tooltips** in Settings. These preferences
-persist in localStorage under `notes-on-go-preferences`; theme and accent
-choices remain session-only.
+persist alongside your appearance settings in the Forma preferences record.
 
 ## Checks
 
@@ -205,7 +205,7 @@ Named functions, components, hooks, and handlers use JSDoc-style `/** ... */` su
 ### Current limitations
 
 - There is no account system, backend notes database, cross-device sync, or public note sharing. Note URLs only identify data in the current browser.
-- Theme and accent choices are session-only. Markdown and tooltip preferences persist locally.
+- Gemini Nano requires a supported desktop browser and an available on-device model.
 - Markdown and plain-text exports cannot preserve every Slate property; use JSON for full note fidelity.
 - `Save.tsx` remains a placeholder; the active save control is provided by the workspace utilities.
 - `/tests/` is ignored as requested. `npm test` requires those local files; a fresh clone will not receive untracked test files through Git.

@@ -1,7 +1,7 @@
-import Button from "../../MTComps/Button";
-import TextBox from "../../MTComps/TextBox";
+import { Button, Dialog, Icon } from "@anish-thapa4/forma";
 import { useState } from "react";
 import type { NoteData } from "@/src/types/BasicTypes";
+import ActionsMenu from "../../MTComps/ActionsMenu";
 
 type NoteFileProps = {
   data: NoteData;
@@ -11,111 +11,82 @@ type NoteFileProps = {
   onDelete: () => void;
 };
 
-/**
- * Render a note row with selection, inline renaming, and deletion controls.
- */
-export default function NoteFile({
-  data,
-  active,
-  onSelect,
-  onRename,
-  onDelete,
-}: NoteFileProps) {
-  const [draftTitle, setDraftTitle] = useState(data.title);
-  const [editMode, setEditMode] = useState(false);
-  const [moreMode, setMoreMode] = useState(false);
+export default function NoteFile({ data, active, onSelect, onRename, onDelete }: NoteFileProps) {
+  const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
   const title = data.title || "Untitled Note";
-
-  /**
-   * Enter rename mode with the current title or commit the draft when leaving it.
-   */
-  function toggleEdit() {
-    if (editMode) onRename(draftTitle);
-    else setDraftTitle(data.title);
-    setEditMode((previous) => !previous);
-  }
-
+  const close = () => setDialog(null);
   return (
     <div
       data-note-file={data.id}
-      className={`w-full min-w-0 bg-secondary-bg border rounded-lg p-2 min-h-12 relative flex items-center justify-between gap-2 ${active ? "border-accent" : "border-primary-border"}`}>
-      {editMode ? (
-        <TextBox
-          autoFocus
-          aria-label="Rename note"
-          className="min-w-0 flex-1 outline-none text-center"
-          value={draftTitle}
-          placeholder="Untitled Note"
-          onChange={(event) => setDraftTitle(event.target.value)}
-          onBlur={() => onRename(draftTitle)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              onRename(draftTitle);
-              setEditMode(false);
-            }
-            if (event.key === "Escape") setEditMode(false);
-          }}
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={onSelect}
-          aria-current={active ? "page" : undefined}
-          className={`min-w-0 flex-1 truncate text-center ${moreMode ? "" : "px-7"}`}
-          title={title}>
-          {title}
-        </button>
-      )}
-      <div
-        className={`${moreMode ? "relative" : "absolute right-2 top-1/2 -translate-y-1/2"} flex items-center overflow-y-visible shrink-0`}>
-        <div
-          inert={!moreMode}
-          aria-hidden={!moreMode}
-          className={`flex transition-all duration-300 ease-in-out space-x-1 ${moreMode ? "translate-x-0 opacity-100" : "hidden"}`}
-          style={{ width: "fit-content" }}>
-          <Button
-            icon="mdi:trash"
-            action={onDelete}
-            type="normal"
-            tooltip="trash"
-            position="down"
-            extra="!text-xl btn-full"
-          />
-          <Button
-            icon={editMode ? "mdi:edit" : "mdi:edit-off"}
-            action={toggleEdit}
-            type="normal"
-            tooltip={editMode ? "edit-off" : "edit"}
-            position="down"
-            extra="!text-xl btn-full"
-          />
-          <Button
-            icon="mdi:close"
-            action={() => {
-              if (editMode) onRename(draftTitle);
-              setEditMode(false);
-              setMoreMode(false);
+      className={`library-note flex items-center gap-1 p-1 pl-3 border bg-secondary-bg ${active ? "border-accent" : "border-primary-border"}`}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-current={active ? "page" : undefined}
+        className="flex items-center gap-2 min-w-0 flex-1 text-left"
+        title={title}
+      >
+        <Icon name="lucide:file-text" size={17} className="shrink-0" />
+        <span className="truncate">{title}</span>
+      </button>
+      <ActionsMenu
+        label={`Actions for ${title}`}
+        actions={[
+          ["Rename", "lucide:pencil", () => setDialog("rename")],
+          ["Delete", "lucide:trash", () => setDialog("delete")],
+        ]}
+      />
+      {dialog === "rename" && (
+        <Dialog title="Rename note" close={close}>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              onRename(String(new FormData(event.currentTarget).get("title") ?? ""));
+              close();
             }}
-            type="normal"
-            tooltip="close"
-            position="down"
-            extra="!text-xl btn-full"
-          />
-        </div>
-        <div
-          inert={moreMode}
-          aria-hidden={moreMode}
-          className={`absolute right-0 transition-all duration-300 ease-in-out ${moreMode ? "translate-x-full opacity-0 pointer-events-none" : "translate-x-0 opacity-100"}`}>
-          <Button
-            icon="tabler:dots"
-            action={() => setMoreMode(true)}
-            type="normal"
-            tooltip="Note actions"
-            position="right"
-            extra="md:!text-md btn-full"
-          />
-        </div>
-      </div>
+          >
+            <input
+              autoFocus
+              name="title"
+              className="field"
+              aria-label="Note name"
+              defaultValue={data.title}
+              placeholder="Untitled Note"
+            />
+            <div className="flex gap-2 justify-end mt-5">
+              <Button onClick={close}>Cancel</Button>
+              <Button type="submit" variant="primary">
+                Rename
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+      {dialog === "delete" && (
+        <Dialog title="Delete note?" close={close}>
+          <div role="alert" className="flex gap-3 items-start">
+            <Icon name="lucide:trash" size={20} className="shrink-0" />
+            <p className="min-w-0 wrap-anywhere">
+              “{title}” will be permanently deleted. This cannot be undone.
+            </p>
+          </div>
+          <div className="flex gap-2 justify-end mt-5">
+            <Button autoFocus onClick={close}>
+              Cancel
+            </Button>
+            <Button
+              variant="delete-note"
+              onClick={() => {
+                close();
+                onDelete();
+              }}
+            >
+              Delete note
+            </Button>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

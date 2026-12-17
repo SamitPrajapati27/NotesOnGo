@@ -1,119 +1,221 @@
 "use client";
-import { useState } from "react";
+import { Button, Dialog, Dropdown, Icon, type IconName } from "@anish-thapa4/forma";
+import { Editor, Element, Transforms } from "slate";
 import { useSlate, ReactEditor } from "slate-react";
-import Button from "@/src/Components/MTComps/Button";
-import DropButton from "@/src/Components/MTComps/DropButton";
-import { toggleMark as applyMark, type Mark } from "@/src/scripts/formatting";
-import { isMarkActive, clearFormat, changeIndent } from "@/src/scripts/engine";
+import type { PopupController } from "@/src/scripts/setup";
+import InsertIcon from "./InsertIcon";
+import { HistoryEditor } from "slate-history";
+import { Icon as MaterialIcon } from "@iconify/react";
+import { linkAtSelection } from "@/src/scripts/links";
+import { noteIcons, type NoteIcon } from "@/src/scripts/noteIcons";
+import { noteFonts, fontName } from "@/src/scripts/noteFonts";
+import { acrossCells, currentTable, editTable } from "@/src/scripts/tables";
 import {
-  createListDropdown,
-  createFontDropdown,
-  createHeadingDropdown,
-} from "@/src/scripts/setup";
+  isMarkActive,
+  toggleMark,
+  clearFormat,
+  changeIndent,
+  toggleBlock,
+  LIST_TYPES,
+} from "@/src/scripts/formatting";
 import type { SettingData } from "@/src/types/BasicTypes";
-/**
- * Render formatting controls connected to the active Slate editor and note font.
- */
+
+const styles = {
+  Summary: "summary",
+  Paragraph: "paragraph",
+  "Heading 1": "heading-one",
+  "Heading 2": "heading-two",
+  "Heading 3": "heading-three",
+  Bullets: "bulleted-list",
+  Numbers: "numbered-list",
+  Checklist: "task-list",
+} as const;
+const styleNames = Object.keys(styles) as (keyof typeof styles)[];
+const marks = [
+  ["bold", "lucide:letter-b", "Bold"],
+  ["italic", "lucide:italic", "Italic"],
+  ["underline", "lucide:underline", "Underline"],
+] as const;
+const sizes = ["2 columns", "3 columns", "4 columns"] as const;
+const commands = ["Add row", "Add column", "Remove table"] as const;
+
 export default function Toolbar({
   font,
   onFontChange,
   onLink,
+  icons,
 }: {
   font: SettingData["font"];
   onFontChange: (font: SettingData["font"]) => void;
   onLink: () => void;
+  icons: PopupController;
 }) {
-  const [openDropdown, setOpenDropdown] = useState<string>("");
   const editor = useSlate();
-  /**
-   * Toggle the selected text mark, then restore the selection and editor focus.
-   */
-  const toggleMark = (format: Mark) => {
-    applyMark(editor, format);
-    ReactEditor.focus(editor);
-  };
-  const heads = createHeadingDropdown(editor),
-    lists = createListDropdown(editor);
+  const history = HistoryEditor.isHistoryEditor(editor) ? editor : null;
+  const table = currentTable(editor)?.[0];
+  const inTable = Boolean(table);
+  const block = Editor.above<Element>(editor, {
+    match: (node) =>
+      Element.isElement(node) &&
+      (LIST_TYPES.includes(node.type) || node.type === "summary" || node.type.startsWith("heading")),
+  });
+  const style = styleNames.find((name) => styles[name] === block?.[0].type) ?? "Paragraph";
+
+  function ensureSelection() {
+    if (!editor.selection) Transforms.select(editor, Editor.start(editor, []));
+  }
+
+  function run(action: () => void) {
+    ensureSelection();
+    action();
+    // Forma restores focus to its trigger after choosing an option.
+    requestAnimationFrame(() => ReactEditor.focus(editor));
+  }
+
+  function tool(label: string, icon: IconName, action: () => void, pressed?: boolean, disabled = false) {
+    return (
+      <Button
+        key={label}
+        variant="icon"
+        aria-label={label}
+        aria-pressed={pressed}
+        disabled={disabled}
+        onClick={action}
+      >
+        <Icon name={icon} size={18} />
+      </Button>
+    );
+  }
+
   return (
-    <div role="toolbar" aria-label="Text formatting"
-      onMouseDown={(event) => { if ((event.target as HTMLElement).closest("button")) event.preventDefault(); }}
-      className="p-1 rounded-xl mb-3 border-primary-border border max-w-full w-fit mx-auto flex flex-wrap gap-1 items-center justify-center ">
-      <div className="flex shrink-0 gap-1">
-        <Button
-          icon="material-symbols:format-bold-rounded"
-          action={() => {
-            toggleMark("bold");
-          }}
-          type="normal"
-          tooltip="bold"
-          pressed={isMarkActive(editor, "bold")}
-        />
-        <Button
-          icon="material-symbols:format-italic-rounded"
-          action={() => {
-            toggleMark("italic");
-          }}
-          type="normal"
-          tooltip="italic"
-          pressed={isMarkActive(editor, "italic")}
-        />
-        <Button
-          icon="material-symbols:format-underlined-rounded"
-          action={() => toggleMark("underline")}
-          type="normal"
-          tooltip="underline"
-          pressed={isMarkActive(editor, "underline")}
-        />
+    <>
+      <div
+        className="toolbar-strip"
+        onMouseDown={(event) => {
+          if (!(event.target as HTMLElement).closest("button")) return;
+          event.preventDefault();
+          const selection = window.getSelection();
+          if (selection?.anchorNode && ReactEditor.hasDOMNode(editor, selection.anchorNode)) {
+            const range = ReactEditor.toSlateRange(editor, selection, {
+              exactMatch: false,
+              suppressThrow: true,
+            });
+            if (range) Transforms.select(editor, range);
+          }
+          ensureSelection();
+        }}
+      >
+        <div role="toolbar" aria-label="Text formatting" className="format-tools">
+          <div className="format-pickers">
+            <div inert={inTable} className={inTable ? "opacity-50" : ""}>
+              <Dropdown
+                label="Text style"
+                value={style}
+                values={styleNames}
+                onChange={(name) =>
+                  run(() => {
+                    if (style !== name) toggleBlock(editor, styles[name]);
+                  })
+                }
+              />
+            </div>
+            <Dropdown
+              label="Note font"
+              value={fontName(font)}
+              values={noteFonts}
+              onChange={(next) => run(() => onFontChange(next))}
+            />
+            <Dropdown
+              label="Table"
+              value="Table"
+              values={table?.frontMatter ? ["Add row","Remove table"] : inTable ? commands : sizes}
+              onChange={(item) =>
+                run(() => {
+                  if (item === "Add row") editTable(editor, "row");
+                  else if (item === "Add column") editTable(editor, "column");
+                  else if (item === "Remove table") editTable(editor, "remove");
+                  else editTable(editor, "insert", parseInt(item, 10));
+                })
+              }
+            />
+          </div>
+          <div className="format-icons">
+            {marks.map(([mark, icon, label]) =>
+              tool(label, icon, () => run(() => toggleMark(editor, mark)), isMarkActive(editor, mark)),
+            )}
+            {tool("Insert link", "lucide:link", onLink, undefined, acrossCells(editor))}
+            <Button
+              variant="icon"
+              aria-label="Insert icon"
+              onClick={() => {
+                ensureSelection();
+                icons.open();
+              }}
+            >
+              <InsertIcon />
+            </Button>
+            {(["decrease", "increase"] as const).map((direction) => (
+              <Button
+                key={direction}
+                variant="icon"
+                disabled={inTable}
+                aria-label={direction === "increase" ? "Increase indent" : "Decrease indent"}
+                onClick={() => run(() => changeIndent(editor, direction))}
+              >
+                <MaterialIcon
+                  icon={"material-symbols:format-indent-" + direction + "-rounded"}
+                  width={20}
+                />
+              </Button>
+            ))}
+            {tool("Clear formatting", "lucide:rotate-ccw", () => run(() => clearFormat(editor)))}
+          </div>
+        </div>
+        <div role="toolbar" aria-label="Edit history" className="history-tools">
+          {tool(
+            "Undo",
+            "lucide:undo-2",
+            () => run(() => history?.undo()),
+            undefined,
+            !history?.history.undos.length,
+          )}
+          {tool(
+            "Redo",
+            "lucide:redo-2",
+            () => run(() => history?.redo()),
+            undefined,
+            !history?.history.redos.length,
+          )}
+        </div>
       </div>
-      <DropButton
-        id="headings"
-        text={"Heading 1"}
-        tooltip="headings"
-        data={heads}
-        isOpen={openDropdown === "headings"}
-        onToggle={setOpenDropdown}
-      />
-      <DropButton
-        id="fonts"
-        text={font}
-        tooltip="fonts"
-        data={createFontDropdown(onFontChange)}
-        isOpen={openDropdown === "fonts"}
-        onToggle={setOpenDropdown}
-      />
-      <DropButton
-        id="lists"
-        icon={"material-symbols:format-list-bulleted-rounded"}
-        tooltip="lists"
-        data={lists}
-        isOpen={openDropdown === "lists"}
-        onToggle={setOpenDropdown}
-      />
-      <div className="flex shrink-0 gap-1">
-        <Button
-          icon="material-symbols:format-indent-decrease-rounded"
-          action={() => changeIndent(editor, "decrease")}
-          type="normal"
-          tooltip="Decrease-indent"
-        />
-        <Button
-          icon="material-symbols:format-indent-increase-rounded"
-          action={() => changeIndent(editor, "increase")}
-          type="normal"
-          tooltip="Increase-indent"
-        />
-        <Button
-          icon="material-symbols:link-rounded"
-          action={onLink}
-          tooltip="Insert link (⌘K)"
-        />
-        <Button
-          icon="material-symbols:format-clear-rounded"
-          action={() => clearFormat(editor)}
-          type="normal"
-          tooltip="format-clear"
-        />
-      </div>
-    </div>
+      {icons.isOpen && (
+        <Dialog title="Insert icon" close={icons.close}>
+          <div className="icon-picker">
+            {(Object.keys(noteIcons) as NoteIcon[]).map((icon) => (
+              <Button
+                variant="icon"
+                aria-label={icon}
+                key={icon}
+                onClick={() => {
+                  icons.close();
+                  run(() => {
+                    Transforms.collapse(editor, { edge: "end" });
+                    const link = linkAtSelection(editor);
+                    if (link) {
+                      const after = Editor.after(editor, link[1]);
+                      if (after) Transforms.select(editor, after);
+                    }
+                    Transforms.insertNodes(editor, { type: "icon", icon, children: [{ text: "" }] });
+                    Transforms.move(editor);
+                  });
+                }}
+              >
+                <Icon name={noteIcons[icon]} size={20} />
+              </Button>
+            ))}
+          </div>
+        </Dialog>
+      )}
+    </>
   );
 }

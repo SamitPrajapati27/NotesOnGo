@@ -1,41 +1,15 @@
 "use client";
-import Link from "next/link";
+import { Button, EmptyState, Icon } from "@anish-thapa4/forma";
+import { useRouter } from "next/navigation";
 
 export default function NoteNotFound({ onHome }: { onHome?: () => void }) {
-  return (
-    <main className="flex min-h-[80dvh] flex-col items-center justify-center gap-5 px-6 py-10 text-center">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/corvus-404.gif"
-        alt="Corvus looking for a missing note"
-        className="w-56 max-w-full rounded-2xl sm:w-72"
-      />
-      <div className="max-w-md space-y-3">
-        <h1 className="text-3xl font-semibold sm:text-4xl">
-         Note Not found
-        </h1>
-        <p className="text-muted-foreground">
-          This note may have been deleted, or the link may belong to another
-          browser. Return home to open your available notes.
-        </p>
-      </div>
-      <Link
-        href="/"
-        className="btn btn-full px-6 py-3"
-        onClick={(event) => {
-          if (
-            onHome &&
-            !event.metaKey &&
-            !event.ctrlKey &&
-            !event.shiftKey &&
-            !event.altKey
-          ) {
-            event.preventDefault();
-            onHome();
-          }
-        }}>
-        Go Home
-      </Link>
-    </main>
-  );
+  const router = useRouter();
+  return <main className="grid min-h-dvh place-items-center p-5">
+    <div className="panel">
+      <EmptyState title="Note not found" icon={<Icon name="lucide:file-text" size={24} />}
+        action={<Button variant="primary" onClick={onHome ?? (() => router.replace("/"))}>Open my notes</Button>}>
+        This note may have been deleted or saved in another browser.
+      </EmptyState>
+    </div>
+  </main>;
 }

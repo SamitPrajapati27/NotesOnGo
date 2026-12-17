@@ -6,7 +6,7 @@ export type Mark = "bold" | "italic" | "underline";
 
 /** Identify content blocks without matching inline links or list containers. */
 export function isContentBlock(editor: Editor, node: Node): node is Element {
-  return Element.isElement(node) && !editor.isInline(node) && !LIST_TYPES.includes(node.type);
+  return Element.isElement(node) && !editor.isInline(node) && !node.type.startsWith("table") && !LIST_TYPES.includes(node.type);
 }
 
 /** Group a compound command into one undo step and normalize only its final document. */

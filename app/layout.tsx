@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Serif, Gamja_Flower } from "next/font/google";
+import "@anish-thapa4/forma/styles.css";
 import "./globals.css";
 import AppErrors from "@/src/Components/Errors/AppErrors";
 export const ibmPlexSerif = IBM_Plex_Serif({
@@ -15,7 +16,8 @@ export const gamjaFlower = Gamja_Flower({
 
 export const metadata: Metadata = {
   title: "Notes on Go",
-  description: "Note taking website to improve your noting taking notes!",
+  description: "Write and organize your notes in this browser.",
+  icons: { icon: { url: "/notes-mark.svg", type: "image/svg+xml" } },
 };
 
 /**

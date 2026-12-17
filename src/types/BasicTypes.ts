@@ -2,25 +2,6 @@ import { ReactNode, Dispatch, SetStateAction } from "react";
 import type { Descendant } from "slate";
 
 //Buttons Types//
-export type DropdownData = {
-  text?: string;
-  icon?: string;
-  action: () => void;
-  tooltip: string;
-};
-
-export type DropdownObject = {
-  icon?: string;
-  text?: string;
-  tooltip: string;
-  data: Array<DropdownData>;
-  isOpen?: boolean;
-  onToggle?: (id: string) => void;
-  id?: string;
-  pos?: 'up' | 'down' | 'left' | 'right';
-  menuDirection?: "up" | "down";
-};
-
 export type ButtonObject = {
   icon?: string;
   text?: string;
@@ -36,53 +17,14 @@ export type ButtonObject = {
   htmlType?: "button" | "submit";
 };
 
-export type ToggleObject = {
-  checked: boolean;
-  action: () => void;
-  label?: string;
-  size?: "sm" | "md" | "lg";
-}
-
 //Settings//
-export const accents = {
-  blue: {
-    hex: "#3b82f6",
-    text: "text-blue-400",
-  },
-  green: {
-    hex: "#22c55e",
-    text: "text-green-400",
-  },
-  purple: {
-    hex: "#c4b5fd",
-    text: "text-purple-400",
-  },
-  red: {
-    hex: "#ef4444",
-    text: "text-red-400",
-  },
-  orange: {
-    hex: "#f97316",
-    text: "text-orange-400",
-  },
-} as const;
-export type Accent = keyof typeof accents;
-
 export type SettingData = {
-  accent: Accent;
-  font: "Default" | "Elegant" | "Fun";
+  appearance: import("@anish-thapa4/forma").Appearance;
+  font: import("../scripts/noteFonts").NoteFont;
   spacing: number;
   toolTip: boolean;
   markdownShortcuts: boolean;
 }
-export const settingsOptions = {
-  accent: ["blue", "green", "purple", "red", "orange"],
-  font: ["Default", "Elegant", "Fun"],
-  spacing: [10, 12, 14, 16],
-  toolTip: [true,false],
-  markdownShortcuts: [true,false],
-} satisfies { [K in keyof SettingData]: SettingData[K][] }
-
 export type SettingState = {
   settings: SettingData;
   setSettings: Dispatch<SetStateAction<SettingData>>;

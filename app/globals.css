@@ -1,19 +1,19 @@
 @import "tailwindcss";
 @import "./ButtonStyle.css";
+@import "./motion.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --theme-main-bg: var(--color-zinc-50);
-  --theme-main-color: var(--color-neutral-900);
-  --theme-main-radius: var(--radius-md);
-  --theme-border-color: var(--color-zinc-200);
-  --primary-bg: var(--color-zinc-100);
-  --secondary-bg: var(--color-stone-50);
-  --primary-border: var(--color-zinc-200);
-  --accent: #c4b5fd;
-  --accent-foreground: var(--color-neutral-900);
-  --muted-foreground: var(--color-stone-600);
+  --theme-main-bg: var(--bg);
+  --theme-main-color: var(--ink);
+  --theme-main-radius: var(--radius);
+  --theme-border-color: var(--line);
+  --primary-bg: var(--soft);
+  --secondary-bg: var(--surface);
+  --primary-border: var(--line);
+  --accent-foreground: var(--accent-ink);
+  --muted-foreground: var(--muted);
   --dark-primary-bg: var(--color-zinc-700);
   --dark-primary-border: var(--color-zinc-600);
 }
@@ -21,7 +21,7 @@
 @theme inline {
   --color-background: var(--theme-main-bg);
   --color-foreground: var(--theme-main-color);
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans: var(--body-face), sans-serif;
   --font-mono: var(--font-gamja);
   --color-border: var(--theme-border-color);
   --color-primary-bg: var(--primary-bg);
@@ -37,39 +37,12 @@
 body {
   background: var(--theme-main-bg);
   color: var(--theme-main-color);
-  font-family: Arial, Helvetica, sans-serif;
-}
-.dark {
-  --theme-main-bg: var(--color-neutral-900);
-  --theme-main-color: var(--color-stone-50);
-  --primary-bg: var(--dark-primary-bg);
-  --secondary-bg: var(--color-zinc-800);
-  --primary-border: var(--dark-primary-border);
-  --theme-border-color: var(--primary-border);
-  --muted-foreground: var(--color-stone-300);
-}
-.popup {
-  @apply flex items-center gap-3 w-full justify-between rounded-lg border border-primary-border p-2 overflow-hidden;
+  font-family: var(--body-face), sans-serif;
 }
 .popup-row {
-  @apply bg-secondary-bg text-foreground;
+  @apply flex flex-col gap-1.5 w-full;
 }
-
-.toggle-track {
-  width: var(--toggle-width);
-  height: var(--toggle-height);
-  box-shadow: inset 0 1px 3px
-    color-mix(in srgb, var(--color-neutral-950) 15%, transparent);
-}
-.toggle-thumb {
-  width: calc(var(--toggle-height) - 4px);
-  height: calc(var(--toggle-height) - 4px);
-  top: 2px;
-  left: 2px;
-}
-.peer:checked + .toggle-track .toggle-thumb {
-  transform: translateX(calc(var(--toggle-width) - var(--toggle-height)));
-}
+.popup-row input { width: 100%; background: var(--surface); padding: 9px 12px; border-color: var(--line) }
 [data-note-file] {
   transition:
     background 180ms ease,
@@ -112,8 +85,6 @@ input[aria-label="Note title"]:focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .toggle-track,
-  .toggle-thumb,
   [data-note-file],
   input[aria-label="Note title"] {
     transition: none;
@@ -150,3 +121,246 @@ input[aria-label="Note title"]:focus-visible {
 .text-box:active {
   background-color: var(--theme-main-bg);
 }
+
+.paper, [role="toolbar"], .note-actions {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+[data-design="Frosted"] :is(.paper, [role="toolbar"], .note-actions) {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(18px);
+}
+input[aria-label="Note title"], .text-editor :is(h1,h2,h3) {
+  font-family: var(--heading-face), sans-serif;
+  font-weight: 650;
+}
+input[aria-label="Note title"] { font-size: 1.15rem; background: transparent }
+.paper:focus-within { border-color: var(--accent) }
+.paper .text-editor:focus { outline: none }
+.note-table { display:flex; align-items:flex-start; gap:4px; margin-block:1rem }
+.note-table-scroll { min-width:0; flex:1; overflow-x:auto }
+.table-rail { position:sticky; top:4px; user-select:none }
+.note-table td[hidden] { display:none }
+.note-table table { width: 100%; border-collapse: collapse }
+.note-table td { border: 1px solid var(--line); padding: .5rem .75rem; min-width: 7rem; vertical-align: top }
+.note-table table[data-attributes] th { text-align:left; padding:.5rem .75rem; border:1px solid var(--line); background:var(--tint); font-weight:650 }
+.note-table table[data-attributes] { table-layout:fixed; min-width:14rem }
+.note-table table[data-attributes] th:first-child { width:36% }
+.note-table table:not([data-attributes]) tr:first-child { background: var(--tint); font-weight: 650 }
+.note-table td:focus-within { outline: 1px solid var(--accent) }
+
+.text-editor { font-size: 1rem; line-height: 1.65 }
+.text-editor :is(h1,h2,h3) { margin-bottom: .45em; line-height: 1.2 }
+@media (max-width: 520px) {
+  input[aria-label="Note title"] { text-align: center; font-size: 1rem }
+  .forma-badge { padding: 2px 6px; font-size: .72rem }
+  .paper footer { font-size: .6875rem; gap: .5rem }
+}
+.note-title input { border-radius: var(--field); border-color: var(--line); background: var(--surface) }
+.notes-settings .forma-dropdown {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 62%);
+  align-items: center;
+  gap: 8px;
+}
+.notes-settings .picker-trigger { margin: 0; text-transform: capitalize }
+.forma-dialog { overscroll-behavior: contain }
+.forma-dialog .text-box { background: var(--surface) }
+.text-editor p { color: inherit }
+@media (min-width: 800px) {
+  dialog.notes-wide { width: min(640px, 100vw - 32px) }
+}
+
+.notes-workspace { container: notes / inline-size }
+.notes-header {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, min(46%, 40rem)) minmax(12rem, 1fr);
+  align-items: center;
+  gap: .75rem;
+}
+.notes-header > :last-child { justify-self: end }
+.note-title input[aria-label] { text-align: center; background: var(--surface); border-radius: var(--field) }
+.format-tools {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  margin: 0;
+  max-width: 100%;
+}
+.format-pickers {
+  display: grid;
+  grid-template-columns: 116px 166px 92px;
+  gap: 4px;
+}
+.format-pickers .forma-dropdown > span { display: none }
+.format-pickers .field {
+  margin: 0;
+  min-height: 38px;
+  border: 0;
+  background: var(--bg);
+  padding: 0 10px;
+  gap: 3px;
+  font-size: 14px;
+}
+.format-icons { display: flex; align-items: center; gap: 2px }
+.format-icons .btn.icon { border-color: transparent; border-radius: var(--field) }
+.format-icons .btn:nth-child(5) { margin-left: 6px }
+.forma-menu:has([aria-label="Text style"], [aria-label="Table"], [aria-label="Note font"]) {
+  min-width: 148px;
+}
+.forma-menu:has([aria-label="Table"]) [role="option"]:last-child[aria-label="Remove table"] { color: #d44040 }
+@container notes (max-width: 780px) {
+  .notes-header { grid-template-columns: 1fr auto; gap: 8px }
+  .note-title { grid-area: 2 / 1 / 3 / -1; width: 100%; max-width: 40rem; justify-self: center }
+}
+@container notes (max-width: 850px) {
+  .format-tools { flex-direction: column; flex: 1; min-width: 0; gap: 4px }
+  .format-pickers { width: 100%; grid-template-columns: 1.2fr 1fr .9fr }
+  .format-pickers .field { padding: 0 7px; font-size: 13px; min-height: 40px }
+  .format-icons { width: 100%; justify-content: space-between }
+  .format-icons .btn.icon { flex: 1; width: auto; min-height: 40px }
+  .format-icons .btn:nth-child(5) { margin-left: 0 }
+}
+@media (pointer: coarse) {
+  .format-icons .btn.icon, .format-pickers .field, .forma-menu [role="option"] { min-height: 44px }
+}
+.accent-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap }
+.accent-row button { display: grid; place-items: center; width: 34px; height: 40px; border-radius: 50% }
+.accent-row button span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50% }
+.accent-row button[aria-pressed=true] span { outline: 2px solid var(--ink); outline-offset: 2px }
+.note-guide > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 6px }
+.note-guide dd { text-align: right; overflow-wrap: anywhere }
+.note-guide kbd { font: 12px/1.5 ui-monospace, monospace; color: var(--ink); background: var(--soft); padding: 3px 5px; border-radius: var(--field) }
+
+.library-note { border-radius: var(--control); flex-shrink: 0 }
+.library-note .btn.icon { border-color: transparent; background: transparent }
+.library-note:has([aria-current]) { background: var(--tint) }
+.note-actions { inset: auto; margin: 0; color: var(--ink); max-height: calc(100dvh - 16px); overflow-y: auto }
+.btn.delete-note { background: #b42332; color: white; border-color: transparent }
+.toolbar-strip { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto 12px; max-width: 100% }
+.history-tools {
+  display: flex;
+  padding: 5px;
+  border: 1px solid var(--line);
+}
+.history-tools .btn.icon { border-color: transparent; border-radius: var(--field) }
+.forma-menu:has([aria-label="Note font"]) { min-width: 200px }
+@container notes (max-width: 850px) {
+  .toolbar-strip { width: min(100%, 30rem); gap: 6px; align-items: stretch }
+  .history-tools { flex-direction: column; justify-content: space-between; padding: 4px }
+  .history-tools .btn.icon { flex: 1 }
+  .format-icons .btn.icon { min-width: 0 }
+  .format-pickers { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, .85fr) }
+  .format-pickers > div { min-width: 0 }
+}
+@container notes (max-width: 330px) {
+  .format-icons { gap: 0 }
+  .format-pickers .field { padding: 0 4px; font-size: 12px }
+  .history-tools .btn.icon { width: 32px }
+}
+.note-actions:popover-open { position: fixed; right: auto; bottom: auto }
+.note-actions button { min-height: 40px }
+.note-table td[data-active] { box-shadow: inset 0 0 0 2px var(--accent) }
+
+.icon-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 284px;
+  align-items: center;
+  margin-inline: auto;
+}
+.icon-picker .btn.icon {
+  width: 100%;
+  min-height: 40px;
+  aspect-ratio: 1;
+  background: var(--bg);
+  border-color: transparent;
+  border-radius: var(--control);
+}
+.btn.nano-trigger { gap: 6px; padding-inline: 12px; white-space: nowrap }
+.btn.nano-trigger svg { color: color-mix(in srgb, var(--accent) 56%, var(--ink)) }
+.btn.nano-trigger:hover svg { color: inherit }
+dialog.nano-dialog { width: min(448px, 100vw - 24px) }
+.nano-dialog .btn:not(.icon) { padding-inline: 10px; font-size: 14px }
+.nano-dialog textarea { font-size: 16px }
+.nano-result {
+  padding: 12px;
+  border-radius: var(--control);
+  background: var(--bg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  max-height: 30dvh;
+}
+.paper footer > span { flex-shrink: 0; white-space: nowrap }
+@container notes (max-width: 410px) {
+  .btn.nano-trigger { width: 38px; padding: 0 }
+  .nano-trigger span { display: none }
+  .paper footer { padding-inline: 10px }
+}
+@media (max-width: 374px) {
+  .icon-picker { gap: 3px }
+  dialog.forma-dialog:has(.icon-picker) { padding-inline: 14px }
+  .nano-dialog .btn:not(.icon) { font-size: 13px; padding-inline: 6px }
+}
+
+.note-summary {
+  margin-block: 1em;
+  padding: .85em 1em 1em;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: var(--control);
+}
+.summary-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  font-family: var(--body-face), sans-serif;
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.5;
+  user-select: none;
+}
+.forma-menu.editor-menu {
+  width: 212px;
+  max-height: calc(100dvh - 16px);
+  font-size: 14px;
+  outline: none;
+  white-space: nowrap;
+}
+.editor-menu [role="menuitem"] {
+  display:flex;
+  width:100%;
+  align-items:center;
+  gap:10px;
+  padding:7px 10px;
+  min-height:36px;
+  border-radius:6px;
+  text-align:left;
+  cursor:pointer;
+}
+.editor-menu hr { border-color:var(--line); margin:4px }
+.editor-menu .danger { color:light-dark(#b42327,#ff9598) }
+.editor-menu [role="menuitem"]:is(:hover,:focus-visible) {
+  background:var(--accent);
+  color:var(--accent-ink);
+}
+@media (pointer:coarse), (max-width:640px) {
+  .editor-menu [role="menuitem"], .table-rail .btn.icon { min-height:44px }
+  .table-rail .btn.icon { min-width:40px }
+}
+.note-table-scroll[data-rectangle] td::selection,
+.note-table-scroll[data-rectangle] td *::selection {
+  background-color: transparent;
+  color: var(--ink);
+}
+.note-table-scroll[data-rectangle] td[data-active] { background: var(--tint) }

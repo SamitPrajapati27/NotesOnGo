@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { Button } from "@anish-thapa4/forma";
 import Popup from "../MTComps/Popup";
 import ErrorBoundary from "./ErrorBoundary";
 import { dismissError, getError, getServerError, reportError, subscribeErrors } from "@/src/scripts/errors";
@@ -24,7 +25,7 @@ export default function AppErrors({ children }: { children: ReactNode }) {
     <Popup isOpen={Boolean(error)} onClose={dismissError} title={error?.title || "Something went wrong"}>
       <p role="alert" className="whitespace-pre-wrap break-words text-sm">{error?.message}</p>
       <p className="mt-3 text-sm">Dismiss this message to return to your work. If saving failed, export your note before reloading.</p>
-      <button type="button" className="btn btn-full mt-4" onClick={dismissError}>Dismiss</button>
+      <Button variant="primary mt-4" onClick={dismissError}>Dismiss</Button>
     </Popup>
   </>;
 }

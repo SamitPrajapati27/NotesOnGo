@@ -1,4 +1,8 @@
 import type { NoteData } from "../types/BasicTypes";
+import { noteIcons } from "./noteIcons.ts";
+import { validSpans } from "./tableGrid.ts";
+import type { CustomElement } from "../types/NewSlateTypes";
+import { noteFonts } from "./noteFonts.ts";
 import { normalizeLinkUrl } from "./urls.ts";
 
 export const NOTES_STORAGE_KEY = "notes-on-go:notes:v1";
@@ -39,16 +43,34 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 const blockTypes = new Set([
-  "paragraph", "heading-one", "heading-two", "heading-three",
+  "summary", "paragraph", "heading-one", "heading-two", "heading-three",
   "numbered-list", "bulleted-list", "letter-list", "task-list",
-  "task-item", "list-item", "link",
+  "task-item", "list-item", "link", "table", "table-row", "table-cell",
 ]);
 
 /**
  * Recursively validate supported Slate nodes, marks, and links with a depth limit of 100.
  */
-function isNode(value: unknown, depth = 0): boolean {
+function isNode(value: unknown, depth = 0, parent?: string): boolean {
   if (!isObject(value) || depth > 100) return false;
+  if ((parent === "table" || parent === "table-row") && !Array.isArray(value.children)) return false;
+  if (parent === "table" && value.type !== "table-row") return false;
+  if (parent === "table-row" && value.type !== "table-cell") return false;
+  if (value.type === "icon") {
+    return depth > 0 && parent !== "link" && typeof value.icon === "string" && Object.hasOwn(noteIcons, value.icon)
+      && Array.isArray(value.children) && value.children.length === 1 && isObject(value.children[0])
+      && value.children[0].text === "" && !("children" in value.children[0]);
+  }
+  if (value.type === "summary" && depth !== 0) return false;
+  if ((parent === "table-cell" || parent === "summary") && value.type !== "link" && typeof value.text !== "string") return false;
+  if (value.type === "table-row" && parent !== "table") return false;
+  if (value.type === "table-cell" && parent !== "table-row") return false;
+  if (value.type === "table") {
+    if (depth !== 0 || !Array.isArray(value.children)) return false;
+    const width = value.children[0]?.children?.length;
+    if (value.frontMatter !== undefined && (value.frontMatter !== true || width !== 2)) return false;
+    if (!width || !value.children.every(row => row?.children?.length === width)) return false;
+  }
   if (typeof value.text === "string" && !("children" in value)) {
     return ["bold", "italic", "underline"].every(
       (key) => value[key] === undefined || typeof value[key] === "boolean",
@@ -58,7 +80,8 @@ function isNode(value: unknown, depth = 0): boolean {
     && (value.type !== "link" || (typeof value.url === "string" && normalizeLinkUrl(value.url) !== null
       && Array.isArray(value.children) && value.children.every((child) => isObject(child) && typeof child.text === "string")))
     && Array.isArray(value.children) && value.children.length > 0
-    && value.children.every((child: unknown) => isNode(child, depth + 1))
+    && value.children.every((child: unknown) => isNode(child, depth + 1, value.type as string))
+    && (value.type !== "table" || validSpans(value as CustomElement))
     && (value.checked === undefined || typeof value.checked === "boolean");
 }
 
@@ -68,7 +91,7 @@ function isNode(value: unknown, depth = 0): boolean {
 export function isNote(value: unknown): value is NoteData {
   return isObject(value) && typeof value.id === "string" && value.id.length > 0
     && typeof value.title === "string"
-    && (value.font === undefined || ["Default", "Elegant", "Fun"].includes(value.font as string))
+    && (value.font === undefined || [...noteFonts, "Elegant", "Fun"].includes(value.font as string))
     && typeof value.createdAt === "string" && typeof value.updatedAt === "string"
     && Array.isArray(value.data) && value.data.length > 0
     && value.data.every((node: unknown) => isObject(node) && node.type !== "link" && "children" in node && isNode(node));

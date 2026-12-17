@@ -95,7 +95,7 @@ export default function Import({
             </span>
           </div>
           <span id="import-help" className="mt-2 text-xs text-muted-foreground">
-            Markdown, Text, or JSON 
+            Markdown, YAML, Text, or JSON
           </span>
           <div className="mt-4 flex w-full justify-center">
             <Button
@@ -146,7 +146,7 @@ export default function Import({
           }
           disabled={reading || !imported.length}
           fullWidth
-          extra="btn-full w-full !text-sm !py-3"
+          extra="primary w-full !text-sm !py-3"
           action={() => {
             if (readingFiles.current || !imported.length) return;
             try {
