@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { NoteData } from "../types/BasicTypes";
 import type { Descendant } from "slate";
-import { createCollection, createNote, NoteConflictError, parseCollection, persistCollection, removeNote } from "./dataBase";
+import { createNote, NoteConflictError, parseCollection, persistCollection, removeNote } from "./dataBase";
 import type { NoteCollection } from "./dataBase";
 import { noteStorage, noteStore } from "./siteStorage";
 import { reportError } from "./errors";
@@ -19,7 +19,7 @@ export function useNotes() {
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [missingNote, setMissingNote] = useState(false);
+  const [requested, setRequested] = useState<string | null>(null);
   const current = useRef<NoteCollection | null>(null);
   const stored = useRef<string | null>(null);
   const readable = useRef(false);
@@ -33,11 +33,12 @@ export function useNotes() {
   }
 
   useEffect(() => {
-    let initial: NoteCollection;
+    // A visit to the library should never create a note.
+    let initial: NoteCollection = { version: 1, notes: [], activeNoteId: "" };
     readable.current = false;
     try {
       stored.current = noteStorage.getItem();
-      initial = stored.current === null ? createCollection() : parseCollection(stored.current);
+      if (stored.current !== null) initial = parseCollection(stored.current);
       readable.current = true;
       if (stored.current && localStorage.getItem(noteStore.key) === null) {
         if (!noteStore.save("collection", initial)) throw new Error("Migration failed");
@@ -48,32 +49,13 @@ export function useNotes() {
         initial = parseCollection(stored.current);
         storageError("Your previous library is still available. Free browser space and save again to finish upgrading.");
       } else {
-        initial = createCollection();
         storageError("Stored notes could not be loaded. Existing storage is untouched; new edits are only in memory.");
       }
     }
-    const requested = noteIdFromPath(window.location.pathname);
-    if (requested && initial.notes.some((note) => note.id === requested)) initial = { ...initial, activeNoteId: requested };
-    setMissingNote(Boolean(requested && !initial.notes.some((note) => note.id === requested)));
-    if (!requested) window.history.replaceState(null, "", notePath(initial.activeNoteId));
     current.current = initial;
     setCollection(initial);
-    /**
-     * Resolve Back or Forward navigation against in-memory notes without discarding drafts.
-     */
-    const onHistory = () => {
-      if (!current.current) return;
-      const id = noteIdFromPath(window.location.pathname);
-      if (!id) {
-        window.history.replaceState(null, "", notePath(current.current.activeNoteId));
-        setMissingNote(false);
-        return;
-      }
-      if (!current.current.notes.some((note) => note.id === id)) { setMissingNote(true); return; }
-      current.current = { ...current.current, activeNoteId: id };
-      setMissingNote(false);
-      setCollection(current.current);
-    };
+    const onHistory = () => setRequested(noteIdFromPath(window.location.pathname));
+    onHistory();
     window.addEventListener("popstate", onHistory);
     const unsubscribe = noteStore.subscribe(() => {
       try {
@@ -149,9 +131,9 @@ export function useNotes() {
   /**
    * Update the note URL with pushState or replaceState without reloading the workspace.
    */
-  function navigate(id: string, replace = false) {
-    setMissingNote(false);
-    const path = notePath(id);
+  function navigate(id: string | null, replace = false) {
+    setRequested(id);
+    const path = id ? notePath(id) : "/";
     if (window.location.pathname !== path) {
       if (replace) window.history.replaceState(null, "", path);
       else window.history.pushState(null, "", path);
@@ -164,7 +146,14 @@ export function useNotes() {
     autosave,
     dirty,
     savedAt,
-    missingNote,
+    requested,
+    home() { navigate(null); },
+    star(id: string) {
+      update(previous => ({
+        ...previous,
+        notes: previous.notes.map(note => note.id === id ? { ...note, starred: !note.starred } : note),
+      }));
+    },
     /**
      * Update and optionally autosave the selected note’s editor font.
      */
@@ -190,8 +179,6 @@ export function useNotes() {
      */
     select(id: string) {
       if (!current.current?.notes.some((note) => note.id === id)) return;
-      update((previous) => previous.notes.some((note) => note.id === id)
-        ? { ...previous, activeNoteId: id } : previous);
       navigate(id);
     },
     /**
@@ -206,8 +193,8 @@ export function useNotes() {
      * Delete a note and replace the URL with the resulting active note.
      */
     remove(id: string) {
-      update((previous) => removeNote(previous, id));
-      if (current.current) navigate(current.current.activeNoteId, true);
+      update(previous => removeNote({ ...previous, activeNoteId: requested ?? previous.activeNoteId }, id));
+      if (requested === id && current.current) navigate(current.current.activeNoteId, true);
     },
     /**
      * Append validated imported notes and navigate to the first imported note.

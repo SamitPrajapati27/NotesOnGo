@@ -3,7 +3,7 @@ import type { SettingData } from "../types/BasicTypes";
 import { NOTES_STORAGE_KEY, parseCollection, type NoteCollection } from "./dataBase.ts";
 
 const site = "notes-on-go";
-type Preferences = Pick<SettingData, "toolTip" | "markdownShortcuts" | "appearance">;
+type Preferences = Pick<SettingData, "toolTip" | "markdownShortcuts" | "markdownPaste" | "appearance">;
 export const preferences = createSiteStorage<{ editor: Preferences }>(site, {
   section: "preferences",
   version: 1,
@@ -18,7 +18,7 @@ export function readPreferences(): Preferences {
     } catch {
       /* Optional preferences can be reset independently. */
     }
-    editor = { toolTip: legacy?.toolTip !== false, markdownShortcuts: legacy?.markdownShortcuts !== false, appearance: load("notes-on-go-appearance") };
+    editor = { markdownPaste: true, toolTip: legacy?.toolTip !== false, markdownShortcuts: legacy?.markdownShortcuts !== false, appearance: load("notes-on-go-appearance") };
   }
   let appearance;
   try {
@@ -29,6 +29,7 @@ export function readPreferences(): Preferences {
   return {
     appearance,
     toolTip: editor?.toolTip !== false,
+    markdownPaste: editor?.markdownPaste !== false,
     markdownShortcuts: editor?.markdownShortcuts !== false,
   };
 }

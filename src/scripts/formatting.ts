@@ -2,7 +2,8 @@ import { Editor, Element, Transforms, type Node } from "slate";
 import { HistoryEditor } from "slate-history";
 
 export const LIST_TYPES: Element["type"][] = ["numbered-list", "bulleted-list", "letter-list", "task-list"];
-export type Mark = "bold" | "italic" | "underline";
+const marks = ["bold", "italic", "underline", "strike", "code", "highlight"] as const;
+export type Mark = typeof marks[number];
 
 /** Identify content blocks without matching inline links or list containers. */
 export function isContentBlock(editor: Editor, node: Node): node is Element {
@@ -52,7 +53,7 @@ export function toggleBlock(editor: Editor, format: Element["type"]) {
     unwrapLists(editor);
     const match = (node: Node) => isContentBlock(editor, node);
     Transforms.setNodes(editor, { type }, { match });
-    Transforms.unsetNodes(editor, "checked", { match });
+    Transforms.unsetNodes(editor, ["checked", "language"], { match });
   });
 }
 
@@ -81,8 +82,8 @@ export function clearFormat(editor: Editor) {
     Transforms.unwrapNodes(editor, { match: (node) => Element.isElement(node) && node.type === "link", split: true });
     const match = (node: Node) => isContentBlock(editor, node);
     Transforms.setNodes(editor, { type: "paragraph" }, { match });
-    Transforms.unsetNodes(editor, ["indent", "align", "checked"], { match });
-    for (const mark of ["bold", "italic", "underline"] as const) Editor.removeMark(editor, mark);
+    Transforms.unsetNodes(editor, ["indent", "align", "checked", "language"], { match });
+    for (const mark of marks) Editor.removeMark(editor, mark);
   });
 }
 

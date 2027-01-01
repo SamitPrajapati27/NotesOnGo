@@ -15,6 +15,7 @@ export function withMarkdownShortcuts<T extends Editor>(editor: T, enabled: () =
     if (!Text.isText(leaf)) return;
     const before = leaf.text.slice(0, point.offset);
     const block = Editor.above(editor, { match: n => Element.isElement(n) && !editor.isInline(n), mode: "lowest" });
+    if (leaf.code || (block && Element.isElement(block[0]) && block[0].type === "code-block")) return;
     const run = (action: () => void) => {
       const apply = () => Editor.withoutNormalizing(editor, action);
       if (HistoryEditor.isHistoryEditor(editor)) HistoryEditor.withNewBatch(editor, apply);
@@ -44,12 +45,14 @@ export function withMarkdownShortcuts<T extends Editor>(editor: T, enabled: () =
       const range = { anchor: Editor.start(editor, block[1]), focus: point };
       const prefix = Editor.string(editor, range);
       const heading = /^(#{1,3}) $/.exec(prefix);
+      const special = prefix === "> " ? "quote" : prefix === "``` " ? "code-block" : null;
       const task = /^(?:- )?\[([ xX])\] $/.exec(prefix);
       const list = /^[-*+] $/.test(prefix) ? "bulleted-list" : /^1[.)] $/.test(prefix) ? "numbered-list" : task ? "task-list" : null;
-      if (heading || list) {
+      if (heading || list || special) {
         run(() => {
           Transforms.delete(editor, { at: range });
-          if (heading) {
+          if (special) Transforms.setNodes(editor, { type: special }, { at: block[1] });
+          else if (heading) {
             const type = (["heading-one", "heading-two", "heading-three"] as const)[heading[1].length - 1];
             Transforms.setNodes(editor, { type }, { at: block[1] });
           } else if (list) {
@@ -86,8 +89,11 @@ export function withMarkdownShortcuts<T extends Editor>(editor: T, enabled: () =
       });
       return;
     }
-    if (text !== "*" && text !== "_") return;
+    if (!"*_`~=".includes(text)) return;
     const patterns = [
+      { expression: /(^|[\s([{])~~([^~\n]+)~~$/, marks: { strike: true } },
+      { expression: /(^|[\s([{])==([^=\n]+)==$/, marks: { highlight: true } },
+      { expression: /(^|[\s([{])`([^`\n]+)`$/, marks: { code: true } },
       { expression: /(^|[\s([{])\*\*\*([^*\n]+)\*\*\*$/, marks: { bold: true, italic: true } },
       { expression: /(^|[\s([{])\*\*([^*\n]+)\*\*$/, marks: { bold: true } },
       { expression: /(^|[\s([{])__([^_\n]+)__$/, marks: { bold: true } },

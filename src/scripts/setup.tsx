@@ -13,6 +13,7 @@ export function useSettings() {
     spacing: 10,
     toolTip: true,
     markdownShortcuts: true,
+    markdownPaste: true,
   });
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState(true);
@@ -29,9 +30,9 @@ export function useSettings() {
   }, []);
   useEffect(() => {
     if (!loaded) return;
-    const { appearance, toolTip, markdownShortcuts } = settings;
+    const { appearance, toolTip, markdownShortcuts, markdownPaste } = settings;
     document.documentElement.dataset.tooltips = String(toolTip);
-    const editor = { appearance, toolTip, markdownShortcuts };
+    const editor = { appearance, toolTip, markdownShortcuts, markdownPaste };
     if (JSON.stringify(preferences.read("editor")) === JSON.stringify(editor)) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSaved(preferences.save("editor", editor));
@@ -92,6 +93,10 @@ export const shortcuts: Array<shortcutData> = [
     shortcut: "⌘ / Ctrl + U",
     action: "Underline",
   },
+  { shortcut: "⌘ / Ctrl + Shift + X", action: "Strikethrough" },
+  { shortcut: "⌘ / Ctrl + Shift + H", action: "Highlight" },
+  { shortcut: "⌘ / Ctrl + E", action: "Inline code" },
+  { shortcut: "⌘ / Ctrl + Shift + V", action: "Paste as plain text" },
   { shortcut: "⌘ / Ctrl + K", action: "Insert or edit link" },
   { shortcut: "⌘ / Ctrl + Z", action: "Undo" },
   { shortcut: "⌘ / Ctrl + Shift + Z", action: "Redo" },
@@ -135,6 +140,11 @@ export const markdownGuide = [
   ["**bold** or __bold__", "Bold"],
   ["*italic* or _italic_", "Italic"],
   ["***bold italic***", "Bold + italic"],
+  ["~~old~~", "Strikethrough"],
+  ["==important==", "Highlight"],
+  ["`value`", "Inline code"],
+  ["> + Space", "Quote"],
+  ["``` + Space", "Code block"],
   ["# / ## / ### + Space", "Headings 1–3"],
   ["- / * / + + Space", "Bullet list"],
   ["1. + Space", "Numbered list"],

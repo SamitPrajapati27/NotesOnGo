@@ -13,24 +13,20 @@ import { Icon, Button as FormaButton } from "@anish-thapa4/forma";
 import { noteIcons } from "./noteIcons";
 import Button from "@/src/Components/MTComps/Button";
 import { normalizeLinkUrl } from "./urls";
-/**
- * Render a Slate text leaf with its bold, italic, and underline marks.
- */
+/** Apply independent marks so underline and strikethrough can coexist. */
 export const renderLeaf = ({ attributes, children, leaf }: RenderLeafProps) => {
-  let style = "";
-  if (leaf.bold) {
-    style += " font-bold";
-  }
-  if (leaf.italic) {
-    style += " italic";
-  }
-  if (leaf.underline) {
-    style += " underline";
-  }
-
+  const lines = [leaf.underline && "underline", leaf.strike && "line-through"].filter(Boolean);
   return (
-    <span {...attributes} className={style}>
-      {children}
+    <span
+      {...attributes}
+      style={{
+        fontWeight: leaf.bold ? 700 : undefined,
+        fontStyle: leaf.italic ? "italic" : undefined,
+        textDecorationLine: lines.join(" ") || undefined,
+      }}
+    >
+      {leaf.highlight ? <mark>{leaf.code ? <code>{children}</code> : children}</mark>
+        : leaf.code ? <code>{children}</code> : children}
     </span>
   );
 };
@@ -187,6 +183,16 @@ export const RenderElement = (
             {children}
           </td>
         );
+      case "quote":
+        return <blockquote {...attributes}>{children}</blockquote>;
+      case "code-block":
+        return <pre {...attributes} data-language={element.language}><code>{children}</code></pre>;
+      case "heading-four":
+        return <h4 {...attributes}>{children}</h4>;
+      case "heading-five":
+        return <h5 {...attributes}>{children}</h5>;
+      case "heading-six":
+        return <h6 {...attributes}>{children}</h6>;
       case "paragraph":
         return <p {...attributes}>{children}</p>;
       case "heading-one":

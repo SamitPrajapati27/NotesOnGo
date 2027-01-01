@@ -176,7 +176,7 @@ input[aria-label="Note title"] { font-size: 1.15rem; background: transparent }
 .notes-header {
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(12rem, 1fr) minmax(0, min(46%, 40rem)) minmax(12rem, 1fr);
+  grid-template-columns: minmax(15rem, 1fr) minmax(0, min(40%, 40rem)) minmax(15rem, 1fr);
   align-items: center;
   gap: .75rem;
 }
@@ -210,22 +210,22 @@ input[aria-label="Note title"] { font-size: 1.15rem; background: transparent }
 }
 .format-icons { display: flex; align-items: center; gap: 2px }
 .format-icons .btn.icon { border-color: transparent; border-radius: var(--field) }
-.format-icons .btn:nth-child(5) { margin-left: 6px }
+.format-icons .btn[aria-label="Insert link"] { margin-left: 6px }
 .forma-menu:has([aria-label="Text style"], [aria-label="Table"], [aria-label="Note font"]) {
   min-width: 148px;
 }
 .forma-menu:has([aria-label="Table"]) [role="option"]:last-child[aria-label="Remove table"] { color: #d44040 }
-@container notes (max-width: 780px) {
+@container notes (max-width: 840px) {
   .notes-header { grid-template-columns: 1fr auto; gap: 8px }
   .note-title { grid-area: 2 / 1 / 3 / -1; width: 100%; max-width: 40rem; justify-self: center }
 }
-@container notes (max-width: 850px) {
+@container notes (max-width: 970px) {
   .format-tools { flex-direction: column; flex: 1; min-width: 0; gap: 4px }
   .format-pickers { width: 100%; grid-template-columns: 1.2fr 1fr .9fr }
   .format-pickers .field { padding: 0 7px; font-size: 13px; min-height: 40px }
   .format-icons { width: 100%; justify-content: space-between }
   .format-icons .btn.icon { flex: 1; width: auto; min-height: 40px }
-  .format-icons .btn:nth-child(5) { margin-left: 0 }
+  .format-icons .btn[aria-label="Insert link"] { margin-left: 0 }
 }
 @media (pointer: coarse) {
   .format-icons .btn.icon, .format-pickers .field, .forma-menu [role="option"] { min-height: 44px }
@@ -251,7 +251,7 @@ input[aria-label="Note title"] { font-size: 1.15rem; background: transparent }
 }
 .history-tools .btn.icon { border-color: transparent; border-radius: var(--field) }
 .forma-menu:has([aria-label="Note font"]) { min-width: 200px }
-@container notes (max-width: 850px) {
+@container notes (max-width: 970px) {
   .toolbar-strip { width: min(100%, 30rem); gap: 6px; align-items: stretch }
   .history-tools { flex-direction: column; justify-content: space-between; padding: 4px }
   .history-tools .btn.icon { flex: 1 }
@@ -364,3 +364,22 @@ dialog.nano-dialog { width: min(448px, 100vw - 24px) }
   color: var(--ink);
 }
 .note-table-scroll[data-rectangle] td[data-active] { background: var(--tint) }
+
+.text-editor :is(h4,h5,h6) {
+  font: 700 1.125rem/1.4 var(--heading-face), sans-serif;
+  margin-bottom: .35em;
+}
+.text-editor h5 { font-size: 1rem }
+.text-editor h6 { font-size: .875rem; color: var(--muted) }
+.text-editor blockquote { margin-block: .6em; padding: .3em 1em; border-left: 4px solid var(--accent); color: var(--muted) }
+.text-editor mark { background: #ffdf82; color: #302409; border-radius: 3px }
+.text-editor code { font: .9em/1.6 ui-monospace, monospace }
+.text-editor span > code, .text-editor mark > code { background: var(--soft); color: var(--ink); padding: .1em .25em; border-radius: 4px }
+.text-editor pre { background: var(--soft); padding: .8em 1em; border-radius: var(--control); margin-block: .6em; white-space: pre-wrap }
+.text-editor pre[data-language]::before { content: attr(data-language); display: block; font-size: .8em; color: var(--muted); user-select: none }
+@container notes (max-width: 490px) {
+  .format-icons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) }
+}
+@container notes (max-width: 360px) {
+  .notes-header .forma-badge { display: none }
+}

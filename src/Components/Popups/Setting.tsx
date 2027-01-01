@@ -72,6 +72,14 @@ export default function Setting({ settings, setSettings }: SettingState) {
             onChange={(markdownShortcuts) => setSettings((s) => ({ ...s, markdownShortcuts }))}
           />
         </div>
+        <div className="flex items-center justify-between">
+          Format Markdown on paste
+          <Toggle
+            label="Format Markdown on paste"
+            value={settings.markdownPaste}
+            onChange={(markdownPaste) => setSettings((s) => ({ ...s, markdownPaste }))}
+          />
+        </div>
       </div>
     </div>
   );

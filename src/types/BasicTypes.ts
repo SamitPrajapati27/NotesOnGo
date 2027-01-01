@@ -24,6 +24,7 @@ export type SettingData = {
   spacing: number;
   toolTip: boolean;
   markdownShortcuts: boolean;
+  markdownPaste: boolean;
 }
 export type SettingState = {
   settings: SettingData;
@@ -43,6 +44,7 @@ export type NoteData = {
   id: string;
   title: string;
   data: Descendant[];
+  starred?: boolean;
   createdAt: string;
   updatedAt: string;
   font?: SettingData["font"];

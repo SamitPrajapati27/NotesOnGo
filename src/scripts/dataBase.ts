@@ -44,6 +44,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 const blockTypes = new Set([
   "summary", "paragraph", "heading-one", "heading-two", "heading-three",
+  "heading-four", "heading-five", "heading-six", "quote", "code-block",
   "numbered-list", "bulleted-list", "letter-list", "task-list",
   "task-item", "list-item", "link", "table", "table-row", "table-cell",
 ]);
@@ -61,6 +62,7 @@ function isNode(value: unknown, depth = 0, parent?: string): boolean {
       && Array.isArray(value.children) && value.children.length === 1 && isObject(value.children[0])
       && value.children[0].text === "" && !("children" in value.children[0]);
   }
+  if (value.language !== undefined && (typeof value.language !== "string" || !/^[\w.+#-]{1,64}$/.test(value.language))) return false;
   if (value.type === "summary" && depth !== 0) return false;
   if ((parent === "table-cell" || parent === "summary") && value.type !== "link" && typeof value.text !== "string") return false;
   if (value.type === "table-row" && parent !== "table") return false;
@@ -72,7 +74,7 @@ function isNode(value: unknown, depth = 0, parent?: string): boolean {
     if (!width || !value.children.every(row => row?.children?.length === width)) return false;
   }
   if (typeof value.text === "string" && !("children" in value)) {
-    return ["bold", "italic", "underline"].every(
+    return ["bold", "italic", "underline", "strike", "code", "highlight"].every(
       (key) => value[key] === undefined || typeof value[key] === "boolean",
     );
   }
@@ -85,16 +87,22 @@ function isNode(value: unknown, depth = 0, parent?: string): boolean {
     && (value.checked === undefined || typeof value.checked === "boolean");
 }
 
+/** Validate both file imports and clipboard fragments before adding them to a note. */
+export function isDocument(value: unknown): boolean {
+  return Array.isArray(value) && value.length > 0
+    && value.every(node => isObject(node) && node.type !== "link" && "children" in node && isNode(node));
+}
+
 /**
  * Validate persisted note fields and require a nonempty document of supported block nodes.
  */
 export function isNote(value: unknown): value is NoteData {
   return isObject(value) && typeof value.id === "string" && value.id.length > 0
+    && (value.starred === undefined || typeof value.starred === "boolean")
     && typeof value.title === "string"
     && (value.font === undefined || [...noteFonts, "Elegant", "Fun"].includes(value.font as string))
     && typeof value.createdAt === "string" && typeof value.updatedAt === "string"
-    && Array.isArray(value.data) && value.data.length > 0
-    && value.data.every((node: unknown) => isObject(node) && node.type !== "link" && "children" in node && isNode(node));
+    && isDocument(value.data);
 }
 
 /**

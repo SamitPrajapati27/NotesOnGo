@@ -9,7 +9,10 @@ export function handleKeyDown(event: KeyEvent, editor: Editor) {
   if (!editor.selection) return;
   if ((event.metaKey || event.ctrlKey) && !event.altKey) {
     const key = event.key.toLowerCase();
-    const mark = ({ b: "bold", i: "italic", u: "underline" } as Record<string, Mark>)[key];
+    const bindings: Record<string, Mark> = event.shiftKey
+      ? { x: "strike", h: "highlight" }
+      : { b: "bold", i: "italic", u: "underline", e: "code" };
+    const mark = bindings[key];
     if (mark) { event.preventDefault(); toggleMark(editor, mark); return; }
     if (HistoryEditor.isHistoryEditor(editor) && (key === "z" || key === "y")) {
       event.preventDefault();
@@ -19,23 +22,36 @@ export function handleKeyDown(event: KeyEvent, editor: Editor) {
     }
   }
   if (event.key !== "Backspace" && event.key !== "Enter") return;
-  if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (event.altKey || event.metaKey || event.ctrlKey) return;
   const [match] = Editor.nodes(editor, {
     match: (node) => Element.isElement(node) && !editor.isInline(node), mode: "lowest",
   });
   if (!match || !Element.isElement(match[0])) return;
   const [node, path] = match;
+  if (event.shiftKey) {
+    if (event.key === "Enter" && node.type === "code-block") {
+      event.preventDefault();
+      Transforms.insertText(editor, "\n");
+    }
+    return;
+  }
   const item = node.type === "list-item" || node.type === "task-item";
   if (item && Range.isCollapsed(editor.selection) && Editor.string(editor, path) === "") {
     event.preventDefault();
     toggleBlock(editor, "paragraph");
     return;
   }
-  if (event.key === "Enter" && (["summary", "heading-one", "heading-two", "heading-three"].includes(node.type) || node.type === "task-item")) {
+  if (event.key === "Enter" && node.type === "code-block" && !Editor.isEnd(editor, editor.selection.focus, path)) {
+    event.preventDefault();
+    Transforms.insertText(editor, "\n");
+    return;
+  }
+  if (event.key === "Enter" && (node.type.startsWith("heading-") || ["quote", "code-block", "summary", "task-item"].includes(node.type))) {
     event.preventDefault();
     /** Split at the cursor so text after it moves into the new paragraph or unchecked task. */
     const split = () => Editor.withoutNormalizing(editor, () => {
       Editor.insertBreak(editor);
+      if (node.language) Transforms.unsetNodes(editor, "language");
       Transforms.setNodes(editor, node.type === "task-item" ? { checked: false } : { type: "paragraph" }, {
         match: (candidate) => Element.isElement(candidate) && !editor.isInline(candidate), mode: "lowest",
       });

@@ -9,6 +9,7 @@ import { moveCell, withTables, tableContext, acrossCells } from "@/src/scripts/t
 import { Slate, withReact, ReactEditor } from "slate-react";
 import { withHistory } from "slate-history";
 import { insertLink, linkAtSelection, removeLink, withLinks } from "@/src/scripts/links";
+import { pasteMarkdown } from "@/src/scripts/markdownPaste";
 import { withMarkdownShortcuts } from "@/src/scripts/markdownShortcuts";
 import LinkDialog from "./LinkDialog";
 import { reportError } from "@/src/scripts/errors";
@@ -25,6 +26,7 @@ type TextEditorProps = {
   updatedAt: string;
   localAI: PopupController;
   markdownShortcuts?: boolean;
+  markdownPaste?: boolean;
   font: SettingData["font"];
   onFontChange: (font: SettingData["font"]) => void;
   onChange: (value: Descendant[]) => void;
@@ -39,11 +41,13 @@ export default function TextEditor({
   updatedAt,
   localAI,
   markdownShortcuts = true,
+  markdownPaste = true,
   onChange,
   font,
   onFontChange,
 }: TextEditorProps) {
   const [{ words, characters }, setStats] = useState(() => noteStats(initialValue));
+  const plainPaste = useRef(false);
   const shortcutsEnabled = useRef(markdownShortcuts);
   useEffect(() => {
     shortcutsEnabled.current = markdownShortcuts;
@@ -187,7 +191,23 @@ export default function TextEditor({
                 }}
               />
             )}
+            onPaste={(event) => {
+              if (!markdownPaste || plainPaste.current || ReactEditor.isComposing(editor)) return;
+              // A paste can arrive before Slate has processed the last selectionchange.
+              const selection = window.getSelection();
+              if (selection?.anchorNode && ReactEditor.hasDOMNode(editor, selection.anchorNode)) {
+                const range = ReactEditor.toSlateRange(editor, selection, {
+                  exactMatch: false,
+                  suppressThrow: true,
+                });
+                if (range) Transforms.select(editor, range);
+              }
+              if (pasteMarkdown(editor, event.clipboardData)) event.preventDefault();
+            }}
+            onKeyUp={() => { plainPaste.current = false; }}
+            onBlur={() => { plainPaste.current = false; }}
             onKeyDown={(event) => {
+              plainPaste.current = (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "v";
               if (event.nativeEvent.isComposing) return;
               try {
                 if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {

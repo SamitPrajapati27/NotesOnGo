@@ -41,6 +41,11 @@ export default function Info({ markdownShortcuts = true }: { markdownShortcuts?:
                 <Badge>{markdownShortcuts ? "Enabled" : "Disabled"}</Badge>
                 <p className="my-3">Change shortcuts in Settings. Undo restores the original markers.</p>
                 <Guide rows={markdownGuide} />
+                <p className="mt-3">
+                  Paste Markdown to format headings, quotes, fenced code, tables and lists.
+                  Turn off Format Markdown on paste in Settings to keep the markers.
+                  Use Shift + Enter for a new line inside a code block.
+                </p>
               </>
             ),
           },

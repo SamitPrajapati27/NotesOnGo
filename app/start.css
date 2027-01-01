@@ -1,0 +1,135 @@
+.start-page {
+  min-height: 100dvh;
+  background: color-mix(in srgb, var(--bg) 44%, var(--surface));
+  font-size: 15px;
+}
+.start-width { width: min(1080px, 90%); margin-inline: auto }
+.start-header { background: var(--surface); border-bottom: 1px solid var(--line) }
+.start-header .start-width {
+  display: grid;
+  grid-template-columns: 1fr minmax(240px, 38%) 1fr;
+  align-items: center;
+  min-height: 76px;
+  gap: 16px;
+}
+.start-brand, .start-page :is(h1,h2) {
+  font-family: var(--heading-face), sans-serif;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  color: var(--ink);
+}
+.start-brand, .start-date, .start-actions, .start-library-bar, .start-controls,
+.start-storage, .view-switch, .start-templates button, .start-library-bar h2, .note-options {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.start-brand { font-size: 23px; white-space: nowrap }
+.start-header .forma-tools { justify-self: end; display: flex; gap: 8px }
+.start-header .forma-search { background: var(--bg); border-color: transparent; min-height: 40px }
+.start-content { display: grid; gap: 34px; padding-block: 34px; grid-template-columns: minmax(0,1fr) }
+.start-banner {
+  position: relative;
+  isolation: isolate;
+  background: color-mix(in srgb, var(--accent) 33%, var(--surface));
+  padding: 38px 4%;
+  border-radius: var(--panel);
+  overflow: hidden;
+}
+.start-banner::before, .start-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 54%;
+  z-index: -1;
+}
+.start-banner::before {
+  background: radial-gradient(var(--muted) .8px, transparent 1px) 0 0 / 16px 16px;
+  opacity: .2;
+  mask-image: linear-gradient(to right, transparent, black 48%);
+}
+.start-banner::after { background: url(/notebook.svg) no-repeat 60% 50% / contain }
+.start-date { font-size: 14px; font-weight: 550; gap: 8px; color: color-mix(in srgb, var(--ink) 65%, var(--muted)) }
+.start-banner h1 { font-size: clamp(32px, 4.2vw, 52px); margin: 9px 0 25px }
+.start-actions .btn { min-height: 42px; padding: 0 20px; border: 0; border-radius: var(--control); font-size: 15px }
+.start-page h2 { font-size: 23px; margin: 0 }
+.start-templates { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-top: 16px }
+.start-templates button, .start-notes article {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 3px #17122d04;
+}
+.start-templates button { padding: 18px 15px; font-weight: 600; gap: 12px; text-align: left; font-size: 16px }
+.start-templates button svg { margin-left: auto; color: var(--muted) }
+.start-templates button:hover, .start-notes article:hover { border-color: var(--accent); box-shadow: var(--shadow) }
+.template-art { width: 46px; flex-shrink: 0; aspect-ratio: 1; background: url(/templates.svg) no-repeat 0 50% / 400% }
+.template-art.tasks { background-position-x: 33.333% }
+.template-art.meeting { background-position-x: 66.667% }
+.template-art.ideas { background-position-x: 100% }
+.start-library-bar { justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px }
+.start-library-bar h2 span {
+  padding: 4px 8px;
+  color: var(--muted);
+  background: var(--soft);
+  border-radius: var(--pill);
+  font: 600 13px/1.1 var(--body-face), sans-serif;
+}
+.start-controls .forma-dropdown > span { display: none }
+.start-controls .picker-trigger.field, .start-controls .btn.icon {
+  min-height: 36px;
+  margin: 0;
+  font-size: 14px;
+  border-radius: var(--field);
+  background: var(--surface);
+}
+.start-controls .picker-trigger.field { padding-inline: 12px; gap: 12px; min-width: 122px }
+.view-switch { gap: 0; border-radius: var(--field); background: var(--soft); padding: 3px }
+.view-switch .btn.icon { min-height: 30px; width: 34px; color: var(--muted); background: none; border: 0 }
+.start-page .view-switch .btn.icon[aria-pressed=true] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 4px #10101018 }
+.library-empty { border: 1px dashed color-mix(in srgb, var(--line) 75%, var(--muted)); border-radius: var(--radius); padding: 18px 8px; background: var(--surface) }
+.start-storage { justify-content: center; color: var(--muted); gap: 7px; font-size: 13px }
+.start-notes { display: grid; gap: 10px; grid-template-columns: minmax(0,1fr) }
+.start-notes.grid-view { gap: 16px; grid-template-columns: repeat(auto-fill,minmax(min(280px,100%),1fr)) }
+.start-notes article { position: relative; min-width: 0 }
+.note-open { text-align: left; width: 100%; display: grid; padding: 18px 90px 18px 18px; align-items: center; grid-template-columns: 30% 1fr auto; gap: 16px; border-radius: inherit }
+.note-open strong { font-size: 17px; font-weight: 620 }
+.note-open :is(strong,span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.note-open span, .note-open time { color: var(--muted); font-size: 14px }
+.note-open time { font-size: 13px }
+.grid-view .note-open { padding: 19px; grid-template-columns: minmax(0,1fr); gap: 12px }
+.grid-view .note-open strong { margin-right: 68px }
+.grid-view .note-open span { white-space: normal; overflow-wrap: anywhere; height: 3lh; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical }
+.note-options { position: absolute; right: 10px; top: 14px; gap: 1px }
+.note-options .btn.icon { color: var(--muted); min-height: 34px; width: 34px; border-color: transparent }
+@media (max-width: 960px) {
+  .start-templates { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .start-templates button { padding-block: 12px }
+  .start-banner { padding-block: 28px }
+}
+@media (max-width: 680px) {
+  .start-header .start-width { grid-template-columns: 1fr auto; padding-block: 12px; gap: 12px }
+  .start-header .forma-search { grid-column: 1/-1; grid-row: 2 }
+  .start-content { padding-block: 20px; gap: 25px }
+  .start-banner { padding: 24px 18px; border-radius: var(--radius) }
+  .start-banner::after { width: 39%; background-position: right 8px }
+  .start-banner h1 { font-size: clamp(24px,6.3vw,32px); margin-block: 10px 23px }
+  .start-date { font-size: 12px; gap: 5px }
+  .start-actions .btn { padding-inline: 14px; font-size: 14px }
+  .start-page h2 { font-size: 21px }
+  .start-templates { gap: 9px; margin-top: 12px }
+  .start-templates button { gap: 7px; font-size: 14px; padding: 13px 8px }
+  .template-art { width: clamp(27px,8vw,38px) }
+  .start-templates button svg { display: none }
+  .start-controls { gap: 6px }
+  .start-controls .picker-trigger.field { min-width: 0; padding-inline: 8px; gap: 5px; font-size: 13px }
+  .start-notes:not(.grid-view) .note-open { grid-template-columns: 1fr; gap: 5px; padding-block: 12px; min-width: 0 }
+  .start-notes:not(.grid-view) .note-open span { display: none }
+}
+@media (max-width: 430px) {
+  .start-banner::after { width: 42%; right: 0; background-position: right 21px; background-size: 100% auto }
+  .start-library-bar { align-items: start; flex-direction: column }
+  .start-controls { width: 100% }
+  .view-switch { margin-left: auto }
+}

@@ -15,6 +15,13 @@ export function plainText(node: Descendant, iconText?: string): string {
   return node.children.map(child => plainText(child, iconText)).join(separator);
 }
 
+/** Use a delimiter longer than any run of backticks in the content. */
+function backticks(text: string, minimum: number) {
+  let length = minimum;
+  for (const run of text.matchAll(/`+/g)) length = Math.max(length, run[0].length + 1);
+  return "`".repeat(length);
+}
+
 /**
  * Serialize inline text, marks, and links while escaping literal Markdown punctuation.
  */
@@ -31,6 +38,14 @@ function inlineMarkdown(node: Descendant): string {
   const leading = text.match(/^\s*/)?.[0] || "";
   const trailing = text.match(/\s*$/)?.[0] || "";
   text = text.trim();
+  if (node.code) {
+    text = node.text.trim();
+    const fence = backticks(text, 1);
+    const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
+    text = fence + pad + text + pad + fence;
+  }
+  if (node.strike) text = `~~${text}~~`;
+  if (node.highlight) text = `<mark>${text}</mark>`;
   if (node.bold) text = `**${text}**`;
   if (node.italic) text = `*${text}*`;
   if (node.underline) text = `<u>${text}</u>`;
@@ -42,6 +57,12 @@ function inlineMarkdown(node: Descendant): string {
  */
 function markdown(node: Descendant, depth = 0): string {
   if ("text" in node) return inlineMarkdown(node);
+  if (node.type === "quote") return inlineMarkdown(node).replace(/^/gm, "> ");
+  if (node.type === "code-block") {
+    const content = plainText(node);
+    const fence = backticks(content, 3);
+    return fence + (node.language || "") + "\n" + content + "\n" + fence;
+  }
   if (node.type === "summary") return "## Summary\n\n" + inlineMarkdown(node);
   if (node.type === "table") {
     const rows = node.children.map(row => "children" in row ? row.children.map(inlineMarkdown) : []);
@@ -56,10 +77,12 @@ function markdown(node: Descendant, depth = 0): string {
       const content = "text" in child ? inlineMarkdown(child) : child.children.map((part) =>
         "children" in part && part.type !== "link" ? `\n${markdown(part, depth + 1)}` : inlineMarkdown(part),
       ).join("");
-      return `${"  ".repeat(depth)}${prefix}${content}`;
+      const indent = "text" in child ? 0 : Math.min(31, Math.max(0, child.indent || 0));
+      return `${"  ".repeat(depth + indent)}${prefix}${content}`;
     }).join("\n");
   }
-  const heading = { "heading-one": "# ", "heading-two": "## ", "heading-three": "### " };
+  const heading = { "heading-one": "# ", "heading-two": "## ", "heading-three": "### ",
+    "heading-four": "#### ", "heading-five": "##### ", "heading-six": "###### " };
   const prefix = node.type in heading ? heading[node.type as keyof typeof heading] : "";
   return prefix + inlineMarkdown(node);
 }

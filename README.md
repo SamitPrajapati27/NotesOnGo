@@ -29,7 +29,11 @@ This feature uses the [Chrome Prompt API](https://developer.chrome.com/docs/ai/p
 
 ## Multiple notes
 
-Open the sidebar to create, switch, search, rename, or delete notes. Each note
+The base URL opens the note library. Search titles and contents, star notes,
+sort by title or date, switch between grid and list views, or duplicate a note.
+Start blank, import files, or choose the journal, to-do, meeting or brainstorm template.
+Use Home in the editor to return to the library. The sidebar also supports
+creating, switching, searching, renaming and deleting notes. Each note
 keeps its own title, font and formatted document. Auto Save starts enabled.
 With it off, changes stay in memory until you choose Save in the three-dot menu or turn Auto Save back on.
 A dot indicates unsaved changes. Deleting the last note creates a blank document.
@@ -42,7 +46,7 @@ and `forma:notes-on-go:v1:preferences`. Existing records are migrated on load.
 Storage is specific to the browser profile and site origin. Clearing site data removes notes.
 If another tab changes the library, export local edits before reloading.
 
-Use Export to download the active note as Markdown (`.md`), plain text (`.txt`),
+Use Export to copy or download the active note as Markdown (`.md`), plain text (`.txt`),
 or JSON (`.json`). Markdown preserves headings, emphasis, lists, and checkboxes;
 JSON includes the title, metadata, and full Slate document.
 
@@ -97,10 +101,17 @@ Space after a block marker at the beginning of a line.
 | Numbered list | `1.` or `1)`, then Space |
 | Task list | `[ ]` or `[x]`, then Space |
 | Link | `[text](https://example.com)` |
+| Strikethrough | `~~old~~` |
+| Highlight | `==important==` |
+| Quote | `>`, then Space |
+| Inline code | Wrap text in backticks |
+| Code block | Three backticks, then Space |
 
-Undo restores the literal markers. Pasted text is not automatically converted;
-use file import to parse a Markdown document. Escaped markers remain literal,
-and unsafe link addresses are not converted into links.
+Undo restores typed markers or removes a formatted paste in one step.
+Paste Markdown directly into your note to format headings through level six,
+quotes, code fences, tables, lists, tasks, links and inline marks.
+Use ⌘ / Ctrl + Shift + V to paste plain text or disable **Format Markdown on paste**
+in Settings. Shift + Enter adds a line inside a code block.
 
 Toggle **Markdown shortcuts** or **Tooltips** in Settings. These preferences
 persist alongside your appearance settings in the Forma preferences record.
@@ -123,7 +134,7 @@ The production build downloads Google Fonts and requires network access.
 - The rich-text editor keeps its theme background on hover and focus. Its placeholder and text share a padded writing area, with extra space above the first line.
 - `Spinner` displays accessible loading feedback for startup, navigation, pending searches, and file imports, with a reduced-motion fallback.
 - Import & Export separates its two workflows, offers format cards and a filename field for downloads, and previews imported note titles before adding them.
-- Missing-note links show a recovery page with a Go Home action that returns to an available note.
+- Missing-note links show a recovery page with an Open my notes action that returns to the library.
 
 
 `Toggle` supports `size="sm"`, `size="md"` (default), and `size="lg"`.

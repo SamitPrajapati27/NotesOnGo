@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Serif, Gamja_Flower } from "next/font/google";
 import "@anish-thapa4/forma/styles.css";
 import "./globals.css";
+import "./start.css";
 import AppErrors from "@/src/Components/Errors/AppErrors";
 export const ibmPlexSerif = IBM_Plex_Serif({
   subsets: ["latin"],

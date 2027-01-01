@@ -12,9 +12,7 @@ type NoteFileProps = {
 };
 
 export default function NoteFile({ data, active, onSelect, onRename, onDelete }: NoteFileProps) {
-  const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
   const title = data.title || "Untitled Note";
-  const close = () => setDialog(null);
   return (
     <div
       data-note-file={data.id}
@@ -30,10 +28,24 @@ export default function NoteFile({ data, active, onSelect, onRename, onDelete }:
         <Icon name="lucide:file-text" size={17} className="shrink-0" />
         <span className="truncate">{title}</span>
       </button>
+      <NoteActions data={data} onRename={onRename} onDelete={onDelete} />
+    </div>
+  );
+}
+
+export function NoteActions({
+  data, onRename, onDelete, onDuplicate,
+}: Pick<NoteFileProps, "data" | "onRename" | "onDelete"> & { onDuplicate?: () => void }) {
+  const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
+  const title = data.title || "Untitled Note";
+  const close = () => setDialog(null);
+  return (
+    <>
       <ActionsMenu
         label={`Actions for ${title}`}
         actions={[
           ["Rename", "lucide:pencil", () => setDialog("rename")],
+          ...(onDuplicate ? [["Duplicate", "lucide:copy", onDuplicate] as const] : []),
           ["Delete", "lucide:trash", () => setDialog("delete")],
         ]}
       />
@@ -87,6 +99,6 @@ export default function NoteFile({ data, active, onSelect, onRename, onDelete }:
           </div>
         </Dialog>
       )}
-    </div>
+    </>
   );
 }

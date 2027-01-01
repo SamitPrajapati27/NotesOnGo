@@ -26,6 +26,11 @@ const styles = {
   "Heading 1": "heading-one",
   "Heading 2": "heading-two",
   "Heading 3": "heading-three",
+  "Heading 4": "heading-four",
+  "Heading 5": "heading-five",
+  "Heading 6": "heading-six",
+  Quote: "quote",
+  "Code block": "code-block",
   Bullets: "bulleted-list",
   Numbers: "numbered-list",
   Checklist: "task-list",
@@ -35,7 +40,16 @@ const marks = [
   ["bold", "lucide:letter-b", "Bold"],
   ["italic", "lucide:italic", "Italic"],
   ["underline", "lucide:underline", "Underline"],
+  ["strike", "strike", "Strikethrough"],
+  ["code", "code", "Inline code"],
+  ["highlight", "highlight", "Highlight"],
 ] as const;
+// These three glyphs are outside Forma’s bundled Lucide set.
+const glyphs = {
+  strike: "M17 6c-1-3-10-4-10 1 0 2 2 3 5 4m4 3c4 6-7 9-10 4M3 12h18",
+  code: "m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16",
+  highlight: "M15 3 5 13l6 6L21 9M7 15l-4 4h8M3 22h18",
+};
 const sizes = ["2 columns", "3 columns", "4 columns"] as const;
 const commands = ["Add row", "Add column", "Remove table"] as const;
 
@@ -57,7 +71,7 @@ export default function Toolbar({
   const block = Editor.above<Element>(editor, {
     match: (node) =>
       Element.isElement(node) &&
-      (LIST_TYPES.includes(node.type) || node.type === "summary" || node.type.startsWith("heading")),
+      (LIST_TYPES.includes(node.type) || styleNames.some(name => styles[name] === node.type)),
   });
   const style = styleNames.find((name) => styles[name] === block?.[0].type) ?? "Paragraph";
 
@@ -72,7 +86,7 @@ export default function Toolbar({
     requestAnimationFrame(() => ReactEditor.focus(editor));
   }
 
-  function tool(label: string, icon: IconName, action: () => void, pressed?: boolean, disabled = false) {
+  function tool(label: string, icon: IconName | keyof typeof glyphs, action: () => void, pressed?: boolean, disabled = false) {
     return (
       <Button
         key={label}
@@ -82,7 +96,11 @@ export default function Toolbar({
         disabled={disabled}
         onClick={action}
       >
-        <Icon name={icon} size={18} />
+        {icon in glyphs ? (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={glyphs[icon as keyof typeof glyphs]} />
+          </svg>
+        ) : <Icon name={icon as IconName} size={18} />}
       </Button>
     );
   }

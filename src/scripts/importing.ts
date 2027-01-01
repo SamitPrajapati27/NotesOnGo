@@ -1,6 +1,5 @@
 import { load, FAILSAFE_SCHEMA } from "js-yaml";
 import { marked, type Token, type Tokens } from "marked";
-import type { Descendant } from "slate";
 import type { CustomElement, CustomText } from "../types/NewSlateTypes";
 import type { NoteData } from "../types/BasicTypes";
 import { createNote, isNote } from "./dataBase.ts";
@@ -37,16 +36,19 @@ function decodeText(text: string): string {
 function inline(tokens: Token[], marks: Omit<CustomText, "text"> = {}): Inline[] {
   const result: Inline[] = [];
   let underline = marks.underline;
+  let highlight = marks.highlight;
   for (const token of tokens) {
     if (token.type === "checkbox") continue;
-    const current = { ...marks, ...(underline ? { underline: true } : {}) };
-    if (token.type === "strong" || token.type === "em") {
+    const current = { ...marks, ...(underline ? { underline: true } : {}), ...(highlight ? { highlight: true } : {}) };
+    if (token.type === "strong" || token.type === "em" || token.type === "del") {
       result.push(
         ...inline((token as Tokens.Strong).tokens, {
           ...current,
-          [token.type === "strong" ? "bold" : "italic"]: true,
+          [token.type === "strong" ? "bold" : token.type === "del" ? "strike" : "italic"]: true,
         }),
       );
+    } else if (token.type === "codespan") {
+      result.push({ ...current, code: true, text: tokenText(token) });
     } else if (token.type === "link") {
       const link = token as Tokens.Link;
       const url = normalizeLinkUrl(link.href);
@@ -56,54 +58,77 @@ function inline(tokens: Token[], marks: Omit<CustomText, "text"> = {}): Inline[]
       else result.push(...children);
     } else if (token.type === "html" && /^<\/?u>$/i.test(token.raw)) {
       underline = !token.raw.startsWith("</");
+    } else if (token.type === "html" && /^<\/?mark>$/i.test(token.raw)) {
+      highlight = !token.raw.startsWith("</");
     } else if (token.type === "br") result.push({ ...current, text: "\n" });
     else if (token.type === "text" && token.tokens) result.push(...inline(token.tokens, current));
-    else result.push({ ...current, text: decodeText(tokenText(token)) });
+    else if (token.type === "text" && tokenText(token).includes("==")) {
+      const parts = tokenText(token).split(/==([^=\s](?:[^=\n]*[^=\s])?)==/g);
+      parts.forEach((part, i) => {
+        if (part) result.push({ ...current, ...(i % 2 ? { highlight: true } : {}), text: decodeText(part) });
+      });
+    } else result.push({ ...current, text: decodeText(tokenText(token)) });
   }
   return result.length ? result : [{ text: "" }];
 }
 /**
  * Convert Markdown blocks into supported Slate elements, flattening unsupported structures to text.
  */
-function blocks(tokens: Token[]): CustomElement[] {
+const headings = ["heading-one", "heading-two", "heading-three", "heading-four", "heading-five", "heading-six"] as const;
+
+function blocks(tokens: Token[], depth = 0): CustomElement[] {
   const result: CustomElement[] = [];
   for (const token of tokens) {
     if (token.type === "space" || token.type === "def") continue;
     if (token.type === "heading") {
       const heading = token as Tokens.Heading;
       result.push({
-        type:
-          heading.depth === 1 ? "heading-one" : heading.depth === 2 ? "heading-two" : "heading-three",
+        type: headings[heading.depth - 1],
         children: inline(heading.tokens),
       });
     } else if (token.type === "list") {
       const list = token as Tokens.List;
-      result.push({
-        type: list.items.some((item) => item.task)
-          ? "task-list"
-          : list.ordered
-            ? "numbered-list"
-            : "bulleted-list",
-        children: list.items.map((item) => {
-          const children: Inline[] = [];
-          for (const part of item.tokens) {
-            if (part.type === "checkbox") continue;
-            if (part.type === "list") children.push(...blocks([part]));
-            else if (part.type !== "space") {
-              if (children.length && "text" in children[children.length - 1])
-                children.push({ text: "\n" });
-              children.push(...inline(tokenChildren(part) || marked.Lexer.lexInline(tokenText(part))));
-            }
+      // Slate drops nested blocks mixed with inline text. Keep nested runs
+      // in document order as indented siblings instead.
+      let group: CustomElement | undefined;
+      for (const item of list.items) {
+        const type = item.task ? "task-list" : list.ordered ? "numbered-list" : "bulleted-list";
+        if (group?.type !== type) {
+          group = { type, children: [] };
+          result.push(group);
+        }
+        const children: Inline[] = [];
+        group.children.push({
+          type: item.task ? "task-item" : "list-item",
+          ...(item.task ? { checked: Boolean(item.checked) } : {}),
+          ...(depth ? { indent: Math.min(depth, 31) } : {}),
+          children,
+        });
+        for (const part of item.tokens) {
+          if (part.type === "checkbox" || part.type === "space") continue;
+          if (part.type === "list") {
+            result.push(...blocks([part], depth + 1));
+            group = undefined;
+          } else {
+            if (children.length) children.push({ text: "\n" });
+            children.push(...inline(tokenChildren(part) || marked.Lexer.lexInline(tokenText(part))));
           }
-          return {
-            type: item.task ? "task-item" : "list-item",
-            ...(item.task ? { checked: Boolean(item.checked) } : {}),
-            children: children.length ? children : [{ text: "" }],
-          };
-        }),
+        }
+        if (!children.length) children.push({ text: "" });
+      }
+    } else if (token.type === "blockquote") {
+      for (const block of blocks((token as Tokens.Blockquote).tokens)) {
+        result.push(block.type === "paragraph" ? { ...block, type: "quote" } : block);
+      }
+    } else if (token.type === "code") {
+      const code = token as Tokens.Code;
+      const language = code.lang?.split(/\s/)[0];
+      result.push({
+        type: "code-block",
+        ...(language && /^[\w.+#-]{1,64}$/.test(language) ? { language } : {}),
+        children: [{ text: code.text }],
       });
-    } else if (token.type === "blockquote") result.push(...blocks((token as Tokens.Blockquote).tokens));
-    else if (token.type === "table") {
+    } else if (token.type === "table") {
       const table = token as Tokens.Table;
       result.push({
         type: "table",
@@ -154,6 +179,21 @@ function attributeTable(source: string): CustomElement | undefined {
   };
 }
 
+/** Shared by Markdown files, templates and the editor clipboard. */
+export function parseMarkdown(source: string): CustomElement[] {
+  const text = source.replace(/^\uFEFF/, "");
+  const front = /^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(text);
+  if (front) {
+    try {
+      const attrs = attributeTable(front[1]);
+      if (attrs) return [attrs, ...blocks(marked.lexer(text.slice(front[0].length)))];
+    } catch {
+      // Preserve malformed front matter in the Markdown body.
+    }
+  }
+  return blocks(marked.lexer(text));
+}
+
 /** Import as a copy: existing notes and IDs are never replaced. HTML stays inert text. */
 export function importNoteFile(filename: string, contents: string): NoteData[] {
   if (new TextEncoder().encode(contents).length > 1_000_000)
@@ -180,27 +220,17 @@ export function importNoteFile(filename: string, contents: string): NoteData[] {
   const note = createNote();
   note.title = filename.replace(/\.(md|txt|ya?ml)$/i, "") || "Imported Note";
   const yamlFile = extension === "yaml" || extension === "yml";
-  const front =
-    extension === "md" && /^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(text);
-  const body = front ? text.slice(front[0].length) : text;
-  note.data = yamlFile
-    ? []
-    : extension === "md"
-      ? (blocks(marked.lexer(body)) as Descendant[])
-      : text
-          .replace(/\r\n?/g, "\n")
-          .split("\n")
-          .map((line) => ({ type: "paragraph", children: [{ text: line }] }));
-  if (yamlFile || front) {
+  if (yamlFile) {
     try {
-      const attrs = attributeTable(front ? front[1] : text);
-      if (attrs) note.data.unshift(attrs);
-      else throw Error();
+      const attrs = attributeTable(text);
+      if (!attrs) throw Error();
+      note.data = [attrs];
     } catch {
-      if (yamlFile) throw new Error(filename + ": invalid or unsupported YAML attributes.");
-      note.data = blocks(marked.lexer(text)) as Descendant[];
+      throw new Error(filename + ": invalid or unsupported YAML attributes.");
     }
-  }
+  } else if (extension === "md") note.data = parseMarkdown(text);
+  else note.data = text.replace(/\r\n?/g, "\n").split("\n")
+    .map(line => ({ type: "paragraph", children: [{ text: line }] }));
   if (!isNote(note)) throw new Error(`${filename}: the document structure is not supported.`);
   return [note];
 }

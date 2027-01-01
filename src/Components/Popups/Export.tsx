@@ -1,9 +1,9 @@
-import { Button, Dropdown } from "@anish-thapa4/forma";
+import { Button, Dropdown, Icon } from "@anish-thapa4/forma";
 import TextBox from "../MTComps/TextBox";
 import { useState } from "react";
 import type { NoteData, fileData } from "@/src/types/BasicTypes";
 import { reportError } from "@/src/scripts/errors";
-import { downloadNote } from "@/src/scripts/exporting";
+import { downloadNote, serializeNote } from "@/src/scripts/exporting";
 import { noteFileFormats, noteFileConfig } from "@/src/scripts/setup";
 
 /** Download the active note in the selected format. */
@@ -55,6 +55,17 @@ export default function Export({ note }: { note: NoteData }) {
           }}
         >
           Download note
+        </Button>
+        <Button variant="w-full" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(serializeNote(note, fileType));
+            setMessage("Copied to clipboard.");
+          } catch {
+            setMessage("Clipboard unavailable. You can still download the note.");
+          }
+        }}>
+          <Icon name="lucide:copy" size={16} />
+          Copy as {noteFileFormats.find(format => format.type === fileType)?.title}
         </Button>
       </div>
       {message && (
